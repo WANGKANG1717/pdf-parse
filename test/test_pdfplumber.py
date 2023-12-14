@@ -17,7 +17,7 @@ for file_name in file_names:
             text += "\n"
             # print(page.extract_tables())
             img = page.to_image()
-            # img.draw_rects(page.extract_words())
+            img.draw_rects(page.extract_words())
             if page.images:
                 images = page.images
                 print(type(images))
@@ -28,7 +28,7 @@ for file_name in file_names:
                     image["bbox"] = [image["x0"], image["y0"], image["x1"], image["y1"]]
                     rects.append([image["x0"], image["y0"], image["x1"], image["y1"]])
                 img.draw_rect(rects)
-            # img.draw_rects(page.extract_text_lines())
+            img.draw_rects(page.extract_text_lines())
             img.save(f"./images/extract_words_page{idx}.png", format="PNG")
     with open(
         os.path.join(root_dir, f"{file_name.removesuffix('.pdf')}_pdfplumber.txt"),
