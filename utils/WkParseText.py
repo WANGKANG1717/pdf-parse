@@ -101,7 +101,7 @@ class ParseText:
             index = self.get_index(sub_titles[0])
             for sub_title in sub_titles:
                 index_cur = self.get_index(sub_title)
-                if index == index_cur or index_cur == -1:
+                if index == index_cur or index_cur == 0:
                     tmp.append(sub_title)
                     index += 1
             sub_titles = tmp
@@ -167,6 +167,7 @@ class ParseText:
             f.write(self.text)
 
     def get_index(self, text: str):
+        """这个拿到index的算法目前还是有点问题的"""
         if re.match("第(.+)章", text):  # 这里有明显的bug，只考虑了单数的汉字，没有考虑较大的数字
             num_hanzi = re.match("第(.+)章", text).group(1)
             num = self.NUM_MAP[num_hanzi]
@@ -174,11 +175,13 @@ class ParseText:
             return num
 
         num = 0
+        if not text[0].isdigit():
+            return 0
         for ch in text:
             if ch.isdigit():
                 num = num * 10 + int(ch)
             else:
-                return -1
+                break
         return num
 
     def get_unit_texts_from_content_tree(self, split_char="|"):
@@ -194,7 +197,7 @@ class ParseText:
         elif isinstance(content, list):
             return [
                 content[0],
-                self._get_unit_texts_from_content_tree(content[1], split_char),
+                *self._get_unit_texts_from_content_tree(content[1], split_char),
             ]
         elif isinstance(content, dict):
             for title in content.keys():

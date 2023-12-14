@@ -11,20 +11,20 @@ import os
 
 # 用来匹配第N级标题
 # 为了提升程序的拓展性，采用用户可自定义方式，一般不会超过5级
-"""
-# test1
+
+""" # test1
 regular_rules_for_titles = [
-    r"^[\d]+ [\u4e00-\u9fa5a-zA-Z0-9]+$|前 言",
-    r"(^[\d]+[.][\d]+ .+)",
-    r"(^[\d]+[.][\d]+[.][\d]+ .+)",
-    r"(^[\d]+[.][\d]+[.][\d]+[.][\d]+ .+)",
-    r"(^[\d]+[.][\d]+[.][\d]+[.][\d]+[.][\d]+ .+)",
+    r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、]+$|前 言$)",
+    r"(^[0-9]+[.][0-9]+ .+)",
+    r"(^[0-9]+[.][0-9]+[.][0-9]+ .+)",
+    r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)",
+    r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)",
 ]
-match_page_header = r"(第[\d]+页 共[\d]+页)|(目 次)"
-match_parse_start_tag = None 
+match_page_header = r"(第[\d]+页 共[\d]+页|目 次)"
+match_parse_start_tag = None
 match_parse_start_tag = r"(^前 言$)"
-"""
-""" 
+ """
+
 # test2
 regular_rules_for_titles = [
     r"(^[0-9]+[.] .+$)",  # 汉字、字母、数字
@@ -35,9 +35,9 @@ regular_rules_for_titles = [
 ]
 match_page_header = r"([0-9]+ [|]页)"
 # match_parse_start_tag = None
-match_parse_start_tag = r"(^1. 总则$)" 
-"""
-# test3
+match_parse_start_tag = r"(^1. 总则$)"
+
+""" # test3
 regular_rules_for_titles = [
     r"(第.+章 .+|参考文献|一般法律告知|权利声明)",  # 汉字、字母、数字
     r"(^[0-9]+[.][0-9]+ .+)",
@@ -47,7 +47,7 @@ regular_rules_for_titles = [
 ]
 match_page_header = r"(-[\d]+-|联想智慧教育技术白皮书)"
 # match_parse_start_tag = None
-match_parse_start_tag = r"(^第一章 智慧教育技术的发展背景$)"
+match_parse_start_tag = r"(^第一章 智慧教育技术的发展背景$)" """
 
 if __name__ == "__main__":
     root_dir = "./pdf_out"
@@ -58,8 +58,8 @@ if __name__ == "__main__":
     # file_name = "test1_pdfplumber_without_catalog.txt"
     # file_name = "test1_pdfplumber.txt"
     # file_name = "test2_pdfplumber_without_catalog.txt"
-    # file_name = "test2_pdfplumber.txt"
-    file_name = "test3_pdfplumber.txt"
+    file_name = "test2_pdfplumber.txt"
+    # file_name = "test3_pdfplumber.txt"
 
     # print(regular_rules_for_titles)
 
@@ -81,4 +81,4 @@ if __name__ == "__main__":
         "w",
         encoding="utf-8",
     ) as f:
-        f.write("\n\n\n\n".join(unit_texts))
+        f.write("\n".join(unit_texts))
