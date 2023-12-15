@@ -184,26 +184,86 @@ class ParseText:
                 break
         return num
 
-    def get_unit_texts_from_content_tree(self, split_char="|"):
-        return self._get_unit_texts_from_content_tree(self.content_tree, split_char)
+    def get_unit_texts_from_content_tree(
+        self, max_content_length=200, alignment_strategy="up", split_char="|"
+    ):
+        """
+        得到可以直接存入数据库中的一级单位文本
+        :param max_content_length:最大内容长度（除标题）
+        :param alignment_strategy:对齐策略，up:向上对齐 down:向下对齐
+        :param split_char:分割符
+        """
+        return self._get_unit_texts_from_content_tree(
+            self.content_tree, max_content_length, alignment_strategy, split_char
+        )
 
-    def _get_unit_texts_from_content_tree(self, content, split_char):
+    def _get_unit_texts_from_content_tree(
+        self, content, max_content_length, alignment_strategy, split_char
+    ):
         """
         仍然是采用递归获得存入向量数据库中的元数据
         """
         unit_texts = []
         if isinstance(content, str):
-            return [content]
+            if len(content) <= max_content_length:
+                return [content]
+            else:
+                return self.split_content(
+                    content, max_content_length, alignment_strategy
+                )
         elif isinstance(content, list):
             return [
                 content[0],
-                *self._get_unit_texts_from_content_tree(content[1], split_char),
+                *self._get_unit_texts_from_content_tree(
+                    content[1], max_content_length, alignment_strategy, split_char
+                ),
             ]
         elif isinstance(content, dict):
             for title in content.keys():
                 sub_unit_texts = self._get_unit_texts_from_content_tree(
-                    content[title], split_char
+                    content[title], max_content_length, alignment_strategy, split_char
                 )
+                # print(sub_unit_texts)
                 for sub_unit_text in sub_unit_texts:
                     unit_texts.append(f"{title}{split_char}{sub_unit_text}")
         return unit_texts
+
+    def split_content(self, content: str, max_content_length, alignment_strategy):
+        """这里的最大内容长度并不是很准确，有可能会出现比这个长度更大/小的内容串，但是一般不会出现太大的偏差，并且我认为在这上面较真是不值得的"""
+        sub_contents = content.split("。")
+        tmp = []
+        for con in sub_contents:
+            text = con
+            while len(text) > int(max_content_length * 1.5):
+                tmp.append(text[:max_content_length])
+                text = text[max_content_length:]
+            if text:
+                tmp.append(text)
+        sub_contents = tmp
+        # print(sub_contents)
+        text = ""
+        res = []
+        if alignment_strategy == "up":
+            for con in sub_contents:
+                text = text + f"{'。' if text else ''}" + con
+                if len(text) > max_content_length:
+                    res.append(text + "。")
+                    text = ""
+            if text:
+                res.append(text + "。")
+        elif alignment_strategy == "down":
+            for con in sub_contents:
+                if len(text) + len(con) > max_content_length:
+                    res.append(text + "。")
+                    text = ""
+                text = text + f"{'。' if text else ''}" + con
+            if text:
+                res.append(text + "。")
+        else:
+            raise Exception("alignment_strategy is wrong!")
+        # print(res)
+        # self.debugger()
+        return res
+
+    def debugger(self):
+        input("输入任意键继续：")
