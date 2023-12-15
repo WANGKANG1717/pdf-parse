@@ -4,3 +4,7 @@ imgs
 __pycache__
 images
 tmp.*
+extract_image
+extract_table
+pdf_out
+pdf_out_pdfplumber

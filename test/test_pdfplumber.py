@@ -18,16 +18,16 @@ for file_name in file_names:
             # print(page.extract_tables())
             img = page.to_image()
             img.draw_rects(page.extract_words())
-            if page.images:
-                images = page.images
-                print(type(images))
-                rects = []
-                for image in images:
-                    image["top"] = image["y0"]
-                    image["bottom"] = image["y1"]
-                    image["bbox"] = [image["x0"], image["y0"], image["x1"], image["y1"]]
-                    rects.append([image["x0"], image["y0"], image["x1"], image["y1"]])
-                img.draw_rect(rects)
+            # if page.images:
+            #     images = page.images
+            #     print(type(images))
+            #     rects = []
+            #     for image in images:
+            #         image["top"] = image["y0"]
+            #         image["bottom"] = image["y1"]
+            #         image["bbox"] = [image["x0"], image["y0"], image["x1"], image["y1"]]
+            #         rects.append([image["x0"], image["y0"], image["x1"], image["y1"]])
+            #     img.draw_rect(rects)
             img.draw_rects(page.extract_text_lines())
             img.save(f"./images/extract_words_page{idx}.png", format="PNG")
     with open(
