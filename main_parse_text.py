@@ -69,8 +69,6 @@ if __name__ == "__main__":
         match_page_header,
         match_parse_start_tag,
     )
-    # for i in range(1, 10):
-    #     print(f"'{app.get_match_title_levels_of_n(i)}',")
     app.parseText()
     app.save_content_tree(
         os.path.join(out_dir, f"{file_name.removesuffix('.txt')}.json")

@@ -8,6 +8,7 @@
 
 import os
 import sys
+import traceback
 import pdfplumber
 from pdfplumber.page import Page
 import tqdm
@@ -15,9 +16,22 @@ import random
 
 
 class PdfToText:
-    MATCH_IMAGE_NAME = r"(图\d+[\d.-]*[ ]*.+)"
-    MATCH_TABLE_NAME = r"(表\d+[\d.-]*[ ]*.+)"
+    MATCH_IMAGE_NAME = r"(图\d+[ \d.-]*[\u4e00-\u9fffa-zA-Z0-9]+)"
+    MATCH_TABLE_NAME = r"(表\d+[\d.-]*[ ]*[\u4e00-\u9fffa-zA-Z0-9]+)"
     INVALID_IMG_GAP = 10
+    MAX_GAP = 100
+
+    # 用以替换文件名中的非法符号
+    WINDOWS_RESERVED_SYMBOLS = {
+        "\\": "-",
+        "/": "-",
+        ":": "：",
+        "*": "~",
+        "?": "？",
+        "<": "[",
+        ">": "]",
+        "|": "!",
+    }
 
     def __init__(
         self,
@@ -57,145 +71,120 @@ class PdfToText:
                 self.extract_tables(page)
                 self.extract_images(page)
 
-                # img.draw_rects(page.extract_words())
-                # img.draw_rects(page.extract_text_lines())
                 text += page.extract_text() + "\n"
             with open(self.out_text_path, "w", encoding="utf-8") as f:
                 f.write(text)
 
     def extract_tables(self, page: Page):
-        if not self.table_debugger_dir:
-            return
-        img = page.to_image()
-        tables = page.find_tables()
-        if tables:
-            table_rects = []
-            for table in tables:
-                table_rects.append(
-                    {
-                        "x0": table.bbox[0],
-                        "x1": table.bbox[2],
-                        "top": table.bbox[1],
-                        "bottom": table.bbox[3],
-                    }
-                )
-                # print(table.bbox)
-                img.draw_rects(table_rects)
-            img.save(
-                os.path.join(
-                    self.table_debugger_dir,
-                    f"{self.file_name_without_ext}_extract_tables_{page.page_number}.png",
-                ),
-                format="PNG",
-            )
+        try:
+            if not self.table_debugger_dir:
+                return
 
-    def extract_images(self, page: Page):
-        """
-        这个算法还是有点难度的，需要对page进行精细化调控
-        说明这里是将一张图片图片截取成多张图片了，这里有两种解决这个问题的算法：
-        1. 分别获取每张图片的名字
-        2. 精细化调正切割图片的算法，多张子图片合成完整的一张
-        3. 这里采用的方法是，如果发现一张图片被识别为多张图片，则程序会采用一定的拼接策略将多张疑似为一张的图片进行拼接
-        然后再进行下面的步骤
-        """
-        if not self.image_debugger_dir:
-            return
-        img = page.to_image()
-        images = page.images
-        if images:
-            # img.draw_rects(images)
+            tables = page.find_tables()
+            if tables:
+                img = page.to_image()
 
-            # 这里是特殊情况进行单独判断
-            images = self.merge_images(page)
-            img.draw_rects(images)
-
-            image_names = self.get_img_names(page, len(images))
-            for image, name in zip(images, image_names):
-                # print(image)
-                crop_page = page.crop(
-                    (
-                        image["x0"],
-                        image["top"],
-                        image["x1"],
-                        image["bottom"],
-                    )
-                )
-                crop_page.to_image().save(
+                table_rects = []
+                for table in tables:
+                    table_rects.append({"x0": table.bbox[0], "x1": table.bbox[2], "top": table.bbox[1], "bottom": table.bbox[3]})
+                    # print(table.bbox)
+                    img.draw_rects(table_rects)
+                img.save(
                     os.path.join(
-                        self.image_debugger_dir,
-                        f"{self.file_name_without_ext}_extract_images_{page.page_number}_{name}.png",
+                        self.table_debugger_dir,
+                        f"{self.file_name_without_ext}_extract_tables_{page.page_number}.png",
                     ),
                     format="PNG",
                 )
+        except:
+            print(traceback.format_exc())
 
-            img.save(
-                os.path.join(
-                    self.image_debugger_dir,
-                    f"{self.file_name_without_ext}_extract_images_{page.page_number}.png",
-                ),
-                format="PNG",
+    def extract_images(self, page: Page):
+        """
+        解决将一张图片图片截取成多张图片问题的解决办法：
+        1. 分别获取每张图片的名字
+        2. 精细化调正切割图片的算法，多张子图片合成完整的一张
+        这里采用的方法是，如果发现一张图片被识别为多张图片，则程序会采用一定的拼接策略将多张疑似为一张的图片进行拼接，然后再进行下面的步骤
+        """
+        # try:
+        if not self.image_debugger_dir:
+            return
+
+        if page.images:
+            img = page.to_image()
+
+            # 可能存在将一张图片识别为多张图片的情况，需要收送合并
+            images, image_names = self.merge_images(page, self.file_name)
+            img.draw_rects(images)
+            self.save_img_file(
+                img,
+                f"{self.file_name_without_ext}_extract_images_{page.page_number}.png",
             )
+            for image, name in zip(images, image_names):
+                # print(image)
+                crop_page = page.crop((image["x0"], image["top"], image["x1"], image["bottom"]))
+                self.save_img_file(
+                    crop_page.to_image(),
+                    f"{self.file_name_without_ext}_extract_images_{page.page_number}_{name}.png",
+                )
+        # except:
+        #     print(traceback.format_exc())
 
-    def get_image_names_num(self, page: Page):
-        return len(page.search(self.MATCH_IMAGE_NAME))
-
-    def get_img_names(self, page: Page, target_name_num: int):
+    def merge_images(self, page: Page, file_name=None):
         """
-        获得图片的名字
-        :param page: 页
-        :param target_name_num: 预期获得的图片名数量
-        """
-        raw_images = page.search(self.MATCH_IMAGE_NAME)
-        img_names = []
+        :param max_gap: 归类为一张图片最大的距离差
+        :return 合并后的图片坐标及图片名称
 
-        for raw_image in raw_images:
-            img_names.append(raw_image["text"])
-
-        for _ in range(len(raw_images), target_name_num):
-            img_names.append(f"unknow_image_name_{self.get_random_str_num_of_n(5)}")
-        return img_names
-
-    def merge_images(self, page: Page, max_gap=100):
-        """
-        :param max_gap: 归为一张图片最大的距离差
         算法设计思想：
-        1. 获得图片名称、图片的坐标
+        1. 获得图片名称、图片的坐标信息
         2. 由于图片和图片名称是从左向右，从上到下解析，并且，一般来说图片名称上方的一排都是归属于一张图片
-            所以可以从图片名称的坐标入手，合并图片坐标
+           所以可以从图片名称的坐标入手，合并图片坐标
         """
         images = page.images
         raw_images_names = page.search(self.MATCH_IMAGE_NAME)
         # print(raw_images_names)
-        res_images_rect = []
+        res_image_list = []
+        res_image_name_list = []
+
+        print("*" * 100)
+        page_box = page.bbox
+        # print(page_box)
         for image in images:
-            if (
-                abs(image["top"] - image["bottom"]) <= self.INVALID_IMG_GAP
-                or abs(image["x0"] - image["x1"]) <= self.INVALID_IMG_GAP
-            ):
+            if abs(image["top"] - image["bottom"]) <= self.INVALID_IMG_GAP or abs(image["x0"] - image["x1"]) <= self.INVALID_IMG_GAP:
                 images.remove(image)
                 continue
-            print([image["x0"], image["top"], image["x1"], image["bottom"]])
+            image["x0"] = image["x0"] if image["x0"] >= 0.0 else 0.0
+            image["top"] = image["top"] if image["top"] >= 0.0 else 0.0
+            image["x1"] = image["x1"] if image["x1"] <= page_box[2] else page_box[2]
+            image["bottom"] = image["bottom"] if image["bottom"] <= page_box[3] else page_box[3]
+            # print([image["x0"], image["top"], image["x1"], image["bottom"]])
+            # print(image["top"])
+
+        # print("*" * 50)
         for name in raw_images_names:
-            print([name["text"], name["x0"], name["top"], name["x1"], name["bottom"]])
+            # print([name["text"], name["top"]])
             name_top = name["top"]
             tmp_images = []
             for image in images:
-                if (name_top - max_gap) <= image["bottom"] <= name_top:
+                if (name_top - self.MAX_GAP) <= image["bottom"] <= name_top:
                     tmp_images.append(image)
 
             if tmp_images:
                 for image in tmp_images:
                     images.remove(image)
-                # print(len(images), "*" * 10)
-                res_images_rect.append(self.merge_images_coordinate(tmp_images))
+                # print("*" * 10, len(tmp_images), file_name, page.page_number, "*" * 10)
+                res_image_list.append(self.merge_images_coordinate(tmp_images))
+                res_image_name_list.append(name["text"])
 
         for image in images:
-            res_images_rect.append(self.merge_images_coordinate([image]))
+            res_image_list.append(self.merge_images_coordinate([image]))
+            res_image_name_list.append(f"unknow_image_name_{self.get_random_str_num_of_n(5)}")
 
-        print(res_images_rect)
-        print("-" * 50)
+        print(res_image_list)
+        print(res_image_name_list)
+        print("*" * 100)
         # sys.exit(0)
-        return res_images_rect
+        return res_image_list, res_image_name_list
 
     def merge_images_coordinate(self, images: list):
         res_rect = {
@@ -224,3 +213,21 @@ class PdfToText:
         dirname = os.path.dirname(path)
         if not os.path.exists(dirname):
             os.makedirs(dirname)
+
+    def save_img_file(self, img, img_name):
+        img.save(
+            os.path.join(
+                self.image_debugger_dir,
+                self.get_valid_file_str(img_name),
+            ),
+            format="PNG",
+        )
+
+    def get_valid_file_str(self, filename):
+        if not filename:
+            return
+
+        for key, value in self.WINDOWS_RESERVED_SYMBOLS.items():
+            filename = filename.replace(key, value)
+
+        return filename

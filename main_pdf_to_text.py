@@ -16,17 +16,3 @@ if __name__ == "__main__":
             image_debugger_dir,
         )
         app.run()
-
-    # print(os.path.exists("./pdf/test1.pdf"))
-    # print(os.path.isfile("./pdf/test1.pdf"))
-    # print(os.path.isfile("./pdf/"))
-    # print(os.path.basename("./pdf/test1.pdf"))
-    # print(os.path.dirname(image_debugger_dir))
-    # def get_random_str_num_of_n(n):
-    #     res = ""
-    #     for i in range(n):
-    #         res += str(random.randint(0, 9))
-    #     return res
-
-    # for i in range(100):
-    #     print(get_random_str_num_of_n(5))
