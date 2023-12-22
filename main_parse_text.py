@@ -77,7 +77,7 @@ if __name__ == "__main__":
     )
     unit_texts = app.get_unit_texts_from_content_tree()
     with open(
-        os.path.join(out_dir, f"{file_name.removesuffix('.txt')}_unit_texts.text"),
+        os.path.join(out_dir, f"{file_name.removesuffix('.txt')}_unit_texts.txt"),
         "w",
         encoding="utf-8",
     ) as f:

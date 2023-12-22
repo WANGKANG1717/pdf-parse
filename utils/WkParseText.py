@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 # @Date     : 2023-12-13 16:24:53
 # @Author   : WangKang
-# @Blog     : 121.41.110.43
 # @Email    : 1686617586@qq.com
 # @Filepath : WkParseText.py
 # @Brief    : 通用性更好的txt解析器
