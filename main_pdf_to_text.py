@@ -3,7 +3,7 @@ from utils.WkPdfToText import PdfToText
 
 
 if __name__ == "__main__":
-    root_dir = "./pdf/"
+    root_dir = "./pdf/pdf_tmp/"
     out_text_dir = "./pdf_out_pdfplumber/"
     image_debugger_dir = "./extract_image/"
     table_debugger_dir = "./extract_table/"
