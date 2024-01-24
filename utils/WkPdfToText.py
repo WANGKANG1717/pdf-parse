@@ -73,6 +73,8 @@ class PdfToText:
         with pdfplumber.open(self.file_path) as pdf:
             text = ""
             for page in pdf.pages:
+                if page.page_number == 1:
+                    continue
                 self.extract_tables(page)
                 self.extract_images(page)
 
@@ -85,6 +87,8 @@ class PdfToText:
         with pdfplumber.open(self.file_path) as pdf:
             text = ""
             for page in pdf.pages:
+                if page.page_number == 1:
+                    continue
                 self.extract_tables(page)
                 self.extract_images(page)
 
