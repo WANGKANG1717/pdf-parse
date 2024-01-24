@@ -1,18 +1,42 @@
 # -*- coding: utf-8 -*-
 # @Date     : 2023-12-13 16:24:53
-# @Author   : WangKang
+# @Author   : WANGKANG
 # @Email    : 1686617586@qq.com
 # @Filepath : WkParseText.py
 # @Brief    : 通用性更好的txt解析器
 # Copyright 2023 WANGKANG, All Rights Reserved.
+import os
 import re
 import json
+import sys
+
+from utils.WkLog_new import log
+
+log.time_format = "%Y-%m-%d %H:%M:%S"
+
+
+# def handle_global_exception(exc_type, exc_value, exc_traceback):
+#     # 在此处处理全局异常
+#     print("全局异常信息：")
+#     print("异常类型：", exc_type)
+#     print("异常值：", exc_value)
+#     print("异常追踪：", exc_traceback.tb_frame)
+
+
+# sys.excepthook = handle_global_exception
 
 
 class ParseText:
-    MATCH_PAGE_HEADER: list | str = None
-    MATCH_PARSE_START_TAG: str = None  # 用来区分从哪里开始解析,可以使用|添加多个条件
-    REGULAR_RULES_FOR_TITLES: list = []
+    REGULAR_RULES_FOR_TITLES: list[list] = [  # 分级匹配标题信息
+        [r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、]+$|前 言$)"],  # 1级标题
+        [r"(^[0-9]+[.][0-9]+ .+)"],  # 2级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 3级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 4级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 5级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 6级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 7级标题
+    ]
+    MATCH_REDUNDANCY: list | str = [r"(^第[\d]+页 共[\d]+页\n)", r"(^目 次\n)", r"(^目 录\n)", r"(^[\d]+ \|页\n)", r"^_[\d]+_\n"]  # 冗余信息去除 包含页头、页尾等信息
 
     NUM_MAP = {
         "零": 0,
@@ -31,100 +55,133 @@ class ParseText:
     def __init__(
         self,
         path,
-        regular_rules_for_titles,
-        match_page_header,
-        match_parse_start_tag=None,  # 如果这个提供，就先以这个分割文本，拿到内容
+        text=None,
+        regular_rules_for_titles=None,
+        match_page_header=None,
+        debug=False,
     ) -> None:
-        self.REGULAR_RULES_FOR_TITLES = regular_rules_for_titles
-        self.MATCH_PAGE_HEADER = match_page_header
-        self.MATCH_PARSE_START_TAG = match_parse_start_tag
+        """
+        :param path: 待解析的txt文件路径
+        :param text: 待解析的txt文本内容，优先级高于path
+        :param regular_rules_for_titles: 正则匹配标题的规则，默认使用self.REGULAR_RULES_FOR_TITLES
+        :param match_page_header: 匹配页眉的正则规则，默认使用self.MATCH_PAGE_HEADER
+        :param debug: 是否开启调试模式，默认关闭
+        """
+        if regular_rules_for_titles:
+            self.REGULAR_RULES_FOR_TITLES = regular_rules_for_titles
+        if match_page_header:
+            self.MATCH_PAGE_HEADER = match_page_header
 
+        self.debug = debug
         self.raw_text = None
         self.text = None
         self.path = path
+        self.text = text
         self.content_tree = {}  # 使用字典构建的树结构
+
+        self.file_name = os.path.basename(path)
+        self.file_name_without_ext = self.file_name.split(".")[0]
+        self.out_dir = os.path.dirname(path)
+        if not os.path.exists(f"{self.out_dir}/tmp"):
+            os.makedirs(f"{self.out_dir}/tmp")
 
         self.read_text()
 
     def read_text(self):
+        if self.text:
+            self.raw_text = self.text
+            return
+
         with open(self.path, "r", encoding="utf-8") as f:
             self.raw_text = f.read()
             self.text = self.raw_text
 
-    def get_match_title_levels_of_n(self, n):
-        # return r"(^[\d]+{} .+)".format(r"[.][\d]+" * (n - 1))
-        return self.REGULAR_RULES_FOR_TITLES[n - 1]
-
     def parseText(self):
         self.remove_blank()
-        self.remove_page_header()
+        self.remove_redundancy()
         self.remove_catalog()
-        self.debug()
-        self.content_tree = self.parse_text_recursion(self.text, "root", 1)
+        self.content_tree = {self.file_name_without_ext: self.parse_text_recursion(self.text, self.file_name_without_ext, 1)}
 
     def remove_blank(self):
-        self.text = re.sub(" +", " ", self.text, flags=re.M)
-        self.text = re.sub("\x0c", "", self.text, flags=re.M)
-        self.text = re.sub("\n[\n ]*", "\n", self.text, flags=re.M)
+        self.text = re.sub(" +", " ", self.text, flags=re.M)  # 去除多余空格
+        self.text = re.sub("\x0c", "", self.text, flags=re.M)  # 去除乱码字符
+        self.text = re.sub("\n[\n ]*", "\n", self.text, flags=re.M)  # 去除多余换行符
+        self.text = re.sub(r"^\s+", "", self.text, flags=re.M)  # 去除开头空行
+        self.text = re.sub(r"\s+$", "", self.text, flags=re.M)  # 去除结尾空行
 
-    def remove_page_header(self):
-        lines = self.text.split("\n")
-        tmp = []
-        for line in lines:
-            line = line.strip()
-            if re.search(self.MATCH_PAGE_HEADER, line) is None:
-                tmp.append(line)
-        self.text = "\n".join(tmp)
+        if self.debug:
+            with open(f"{self.out_dir}/tmp/{self.file_name_without_ext}_remove_blank.txt", "w", encoding="utf-8") as f:
+                f.write(self.text)
+
+    def remove_redundancy(self):
+        for match_redundancy in self.MATCH_REDUNDANCY:
+            if self.debug:
+                tmp = re.findall(match_redundancy, self.text, re.M)
+                if tmp:
+                    log.info(f"{tmp}")
+            self.text = re.sub(match_redundancy, "", self.text, flags=re.M)
+
+        if self.debug:
+            with open(f"{self.out_dir}/tmp/{self.file_name_without_ext}_remove_redundancy.txt", "w", encoding="utf-8") as f:
+                f.write(self.text)
 
     def remove_catalog(self):
-        # print(self.text)
-        # print(re.search(self.MATCH_PARSE_START_TAG, self.text, re.M).group(1))
-        if self.MATCH_PARSE_START_TAG:
-            self.text = "".join(
-                re.split(self.MATCH_PARSE_START_TAG, self.text, 1, re.M)[1:]
-            )
+        if self.debug:
+            tmp = re.findall(r".*\.{50}.*\r?\n", self.text, re.M)
+            log.info(f"{tmp}")
 
-        self.text = self.text.strip()
+        self.text = re.sub(r".*\.{50}.*\r?\n", "", self.text, flags=re.M)  # 去除目录信息
+        if self.debug:
+            with open(f"{self.out_dir}/tmp/{self.file_name_without_ext}_remove_catalog.txt", "w", encoding="utf-8") as f:
+                f.write(self.text)
 
+    def get_match_titles_of_level_n(self, text, n):
+        for match_rule in self.REGULAR_RULES_FOR_TITLES[n - 1]:
+            titles = re.findall(match_rule, text, re.M)
+            if titles:
+                if self.debug:
+                    log.info(f"match_rule: {match_rule}")
+                    log.info(f"titles of level {n}: {titles}")
+
+                # todo 这里可能需要使用一定的规则检验标题的正确性，比如标题的序号是否连续等
+                # 设想方法：提取标题的序号，并进行排序
+                # 下面试几个例子
+                # ["1 a", "2 b", "3 c", "2 d", "4 e"] -> ["1 a", "2 b", "3 c", "4 e"]
+                # ["1.1 a", "1.2 b", "1.3 c", "1.2 d", "1.4 e"] -> ["1.1 a", "1.2 b", "1.3 c", "1.4 e"]
+
+                return titles
+
+        return []
+
+    # 算法主函数
     def parse_text_recursion(self, text, cur_title, level):
         tmp_tree: list | dict = None
-        match_rule = self.get_match_title_levels_of_n(level)
+        sub_titles = self.get_match_titles_of_level_n(text, level)
 
-        sub_titles = re.findall(match_rule, text, re.M)
-        if not sub_titles:
-            # content = re.sub("\r[\r ]*", "", content, flags=re.M)
+        if not sub_titles:  # 说明没有找到标题，直接返回内容
+            # todo 这里是递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
+            # 需要一个文本格式化模块
             return re.sub("\n[\n ]*", "", text, flags=re.M)
 
-        if level == 1:
-            tmp = []
-            index = self.get_index(sub_titles[0])
-            for sub_title in sub_titles:
-                index_cur = self.get_index(sub_title)
-                if index == index_cur or index_cur == 0:
-                    tmp.append(sub_title)
-                    index += 1
-            sub_titles = tmp
-
-        print(f"level{level} - {cur_title}: {sub_titles}")
+        if self.debug:
+            log.info(f"level{level} - {cur_title}: {sub_titles}")
         title_content = self.split_text_by_title(text, sub_titles)
+
         if isinstance(title_content, list):
             redundant_content, title_content = title_content[0], title_content[1]
             tmp_tree__ = {}
             for title in sub_titles:
-                tmp_tree__[title] = self.parse_text_recursion(
-                    title_content[title], title, level + 1
-                )
+                tmp_tree__[title] = self.parse_text_recursion(title_content[title], title, level + 1)
             tmp_tree = [
+                # todo 这里是递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
+                # 需要一个文本格式化模块
                 re.sub("\n[\n ]*", "", redundant_content, flags=re.M),
                 tmp_tree__,
             ]
-
         elif isinstance(title_content, dict):
             tmp_tree = {}
             for title in sub_titles:
-                tmp_tree[title] = self.parse_text_recursion(
-                    title_content[title], title, level + 1
-                )
+                tmp_tree[title] = self.parse_text_recursion(title_content[title], title, level + 1)
 
         return tmp_tree
 
@@ -153,17 +210,14 @@ class ParseText:
             return [redundant_content, title_content]
 
     def save_content_tree(self, path):
+        out_dir = os.path.dirname(path)
+        if not os.path.exists(out_dir):
+            os.makedirs(out_dir)
         json.dump(
             self.content_tree,
             open(path, "w", encoding="utf-8"),
             ensure_ascii=False,
         )
-
-    def debug(self):
-        tmp = {"1": self.text}
-        # print(tmp)
-        with open("./tmp.txt", "w", encoding="utf-8") as f:
-            f.write(self.text)
 
     def get_index(self, text: str):
         """这个拿到index的算法目前还是有点问题的"""
@@ -183,22 +237,16 @@ class ParseText:
                 break
         return num
 
-    def get_unit_texts_from_content_tree(
-        self, max_content_length=200, alignment_strategy="up", split_char="|"
-    ):
+    def get_unit_texts_from_content_tree(self, max_content_length=200, alignment_strategy="up", split_char="|"):
         """
         得到可以直接存入数据库中的一级单位文本
         :param max_content_length:最大内容长度（除标题）
         :param alignment_strategy:对齐策略，up:向上对齐 down:向下对齐
         :param split_char:分割符
         """
-        return self._get_unit_texts_from_content_tree(
-            self.content_tree, max_content_length, alignment_strategy, split_char
-        )
+        return self._get_unit_texts_from_content_tree(self.content_tree, max_content_length, alignment_strategy, split_char)
 
-    def _get_unit_texts_from_content_tree(
-        self, content, max_content_length, alignment_strategy, split_char
-    ):
+    def _get_unit_texts_from_content_tree(self, content, max_content_length, alignment_strategy, split_char):
         """
         仍然是采用递归获得存入向量数据库中的元数据
         """
@@ -207,21 +255,15 @@ class ParseText:
             if len(content) <= max_content_length:
                 return [content]
             else:
-                return self.split_content(
-                    content, max_content_length, alignment_strategy
-                )
+                return self.split_content(content, max_content_length, alignment_strategy)
         elif isinstance(content, list):
             return [
                 content[0],
-                *self._get_unit_texts_from_content_tree(
-                    content[1], max_content_length, alignment_strategy, split_char
-                ),
+                *self._get_unit_texts_from_content_tree(content[1], max_content_length, alignment_strategy, split_char),
             ]
         elif isinstance(content, dict):
             for title in content.keys():
-                sub_unit_texts = self._get_unit_texts_from_content_tree(
-                    content[title], max_content_length, alignment_strategy, split_char
-                )
+                sub_unit_texts = self._get_unit_texts_from_content_tree(content[title], max_content_length, alignment_strategy, split_char)
                 # print(sub_unit_texts)
                 for sub_unit_text in sub_unit_texts:
                     unit_texts.append(f"{title}{split_char}{sub_unit_text}")

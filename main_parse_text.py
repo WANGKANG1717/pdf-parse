@@ -67,7 +67,7 @@ match_parse_start_tag = r"(^第一章 智慧教育技术的发展背景$)" """
 # match_parse_start_tag = r"(^1 范围$)"
 
 
-if __name__ == "__main__":
+def run_in_dir():
     root_dir = "./pdf_out2"
     out_dir = "./pdf_parse2"
     if not os.path.exists(out_dir):
@@ -101,3 +101,15 @@ if __name__ == "__main__":
         encoding="utf-8",
     ) as f:
         f.write("\n".join(unit_texts))
+
+
+def run_in_file():
+    file_path = "./pdf2/text/后缘口盖结构设计规范.txt"
+    content_tree_path = "./pdf2/content_tree/后缘口盖结构设计规范.json"
+    app = ParseText(file_path, debug=False)
+    app.parseText()
+    app.save_content_tree(content_tree_path)
+
+
+if __name__ == "__main__":
+    run_in_file()

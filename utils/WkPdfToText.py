@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # @Date     : 2023-12-14 19:26:24
-# @Author   : WangKang
+# @Author   : WANGKANG
 # @Email    : 1686617586@qq.com
 # @Filepath : PdfToText.py
 # @Brief    : pdf转txt
@@ -14,10 +14,12 @@ from pdfplumber.page import Page
 import tqdm
 import random
 
+from utils.WkLog_new import log
+
 
 class PdfToText:
-    MATCH_IMAGE_NAME = r"(图\d+[ \d.-]*[\u4e00-\u9fffa-zA-Z0-9]+)"
-    MATCH_TABLE_NAME = r"(表\d+[\d.-]*[ ]*[\u4e00-\u9fffa-zA-Z0-9]+)"
+    MATCH_IMAGE_NAME = r"(图\d+[ \d.-]*[\u4e00-\u9fffa-zA-Z0-9()（）]+)"
+    MATCH_TABLE_NAME = r"(表\d+[\d.-]*[ ]*[\u4e00-\u9fffa-zA-Z0-9()（）]+)"
     INVALID_IMG_GAP = 10
     MAX_GAP = 100
 
@@ -39,6 +41,7 @@ class PdfToText:
         out_text_path,
         table_debugger_dir=None,
         image_debugger_dir=None,
+        debug=False,
     ):
         """
         pdf转txt类
@@ -51,6 +54,7 @@ class PdfToText:
         self.out_text_path: str = out_text_path
         self.table_debugger_dir: str = table_debugger_dir
         self.image_debugger_dir: str = image_debugger_dir
+        self.debug = debug
 
         if not os.path.exists(self.file_path) or not os.path.isfile(self.file_path):
             raise Exception("文件不存在！")
@@ -65,6 +69,7 @@ class PdfToText:
         self.verify_or_make_dir(image_debugger_dir)
 
     def run(self):
+        # 按照指定路径保存文件
         with pdfplumber.open(self.file_path) as pdf:
             text = ""
             for page in pdf.pages:
@@ -74,6 +79,17 @@ class PdfToText:
                 text += page.extract_text() + "\n"
             with open(self.out_text_path, "w", encoding="utf-8") as f:
                 f.write(text)
+
+    def run_2(self):
+        # 不保存文件直接返回文本内容
+        with pdfplumber.open(self.file_path) as pdf:
+            text = ""
+            for page in pdf.pages:
+                self.extract_tables(page)
+                self.extract_images(page)
+
+                text += page.extract_text() + "\n"
+            return text
 
     def extract_tables(self, page: Page):
         try:
@@ -146,7 +162,6 @@ class PdfToText:
         res_image_list = []
         res_image_name_list = []
 
-        print("*" * 100)
         page_box = page.bbox
         # print(page_box)
         for image in images:
@@ -180,9 +195,9 @@ class PdfToText:
             res_image_list.append(self.merge_images_coordinate([image]))
             res_image_name_list.append(f"unknow_image_name_{self.get_random_str_num_of_n(5)}")
 
-        print(res_image_list)
-        print(res_image_name_list)
-        print("*" * 100)
+        if self.debug:
+            log.info(f"{res_image_list}")
+            log.info(f"{res_image_name_list}")
         # sys.exit(0)
         return res_image_list, res_image_name_list
 
