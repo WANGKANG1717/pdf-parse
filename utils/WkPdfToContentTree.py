@@ -19,7 +19,6 @@ class PdfToContentTree:
         self.output_dir = output_dir
         self.debug = debug
 
-        self.output_dir = os.path.dirname(output_dir)
         self.pdf_name = os.path.basename(pdf_path)
         self.pdf_name_without_ext = self.pdf_name.split(".")[0]
 

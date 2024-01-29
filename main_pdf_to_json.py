@@ -10,5 +10,5 @@
 from utils.WkPdfToContentTree import PdfToContentTree
 
 if __name__ == "__main__":
-    app = PdfToContentTree(pdf_path="./pdf/商飞/后缘口盖结构设计规范.pdf", output_path="./pdf/商飞/后缘口盖结构设计规范.pdf", debug=True)
+    app = PdfToContentTree(pdf_path="./pdf/商飞/结构机加件设计要求.pdf", output_dir="./pdf/商飞", debug=True)
     app.run()
