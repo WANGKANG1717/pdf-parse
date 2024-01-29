@@ -14,12 +14,12 @@ from utils.WkPdfToText import PdfToText
 
 
 class PdfToContentTree:
-    def __init__(self, pdf_path, output_path, debug=False):
+    def __init__(self, pdf_path, output_dir, debug=False):
         self.pdf_path = pdf_path
-        self.output_path = output_path
+        self.output_dir = output_dir
         self.debug = debug
 
-        self.output_dir = os.path.dirname(output_path)
+        self.output_dir = os.path.dirname(output_dir)
         self.pdf_name = os.path.basename(pdf_path)
         self.pdf_name_without_ext = self.pdf_name.split(".")[0]
 
@@ -34,8 +34,8 @@ class PdfToContentTree:
         ).run_2()
 
         # 解析文本内容
-        app = ParseText(path=f"{self.output_dir}/{self.pdf_name_without_ext}.txt", text=text, debug=True)
+        app = ParseText(path=f"{self.output_dir}/{self.pdf_name_without_ext}.txt", text=text, debug=self.debug)
         app.parseText()
         app.save_content_tree(f"{self.output_dir}/{self.pdf_name_without_ext}.json")
 
-        log.info(f"解析pdf文件 {self.pdf_path} 成功，输出文件为 {self.output_path}")
+        log.info(f"解析pdf文件 {self.pdf_path} 成功，输出路径为 {self.output_dir}")

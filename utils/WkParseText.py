@@ -100,7 +100,8 @@ class ParseText:
         self.remove_blank()
         self.remove_redundancy()
         self.remove_catalog()
-        self.content_tree = {self.file_name_without_ext: self.parse_text_recursion(self.text, self.file_name_without_ext, 1)}
+        # self.content_tree = {self.file_name_without_ext: self.parse_text_recursion(self.text, self.file_name_without_ext, 1)}
+        self.content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
 
     def remove_blank(self):
         self.text = re.sub(" +", " ", self.text, flags=re.M)  # 去除多余空格
