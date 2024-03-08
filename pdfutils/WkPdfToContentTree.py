@@ -14,31 +14,55 @@ from pdfutils.WkPdfToText import PdfToText
 
 
 class PdfToContentTree:
-    def __init__(self, pdf_path, output_dir, debug=False):
+    def __init__(self, pdf_path, debug=False):
         self.pdf_path = pdf_path
-        self.output_dir = output_dir
         self.debug = debug
 
         self.pdf_name = os.path.basename(pdf_path)
         self.pdf_name_without_ext = self.pdf_name.split(".")[0]
 
-    def run(self):
+        self.parseTextApp = None
+
+    def verify_or_make_dir(self, path: str):
+        if not path:
+            raise Exception("路径为空")
+        dirname = os.path.dirname(path)
+        if not os.path.exists(dirname):
+            os.makedirs(dirname)
+
+    def run(self, output_dir=None):
         # 解析pdf文件
-        text = PdfToText(
-            self.pdf_path,
-            f"{self.output_dir}/{self.pdf_name_without_ext}.txt",
-            f"{self.output_dir}/extract_table/",
-            f"{self.output_dir}/extract_image/",
-            debug=self.debug,
-        ).run_2()
+        if output_dir:
+            self.verify_or_make_dir(output_dir)
+            text = PdfToText(
+                self.pdf_path,
+                f"{output_dir}/{self.pdf_name_without_ext}.txt",
+                f"{output_dir}/extract_table/",
+                f"{output_dir}/extract_image/",
+                debug=self.debug,
+            ).run()
+        else:
+            text = PdfToText(
+                self.pdf_path,
+                debug=self.debug,
+            ).run()
 
         # 解析文本内容
-        app = ParseText(path=f"{self.output_dir}/{self.pdf_name_without_ext}.txt", text=text, debug=self.debug)
-        app.parseText()
-        app.save_content_tree(f"{self.output_dir}/{self.pdf_name_without_ext}.json")
-        unit_texts = app.get_unit_texts_from_content_tree()
-        with open(f"{self.output_dir}/{self.pdf_name_without_ext}_unit_texts.txt", "w", encoding="utf-8") as f:
-            for unit_text in unit_texts:
-                f.write(unit_text + "\n")
+        self.parseTextApp = ParseText(debug=self.debug)
+        self.parseTextApp.run(text=text, file_name_without_ext=self.pdf_name_without_ext)
 
-        log.info(f"解析pdf文件 {self.pdf_path} 成功，输出路径为 {self.output_dir}")
+    def get_content_tree(self, output_dir=None):
+        if output_dir:
+            self.verify_or_make_dir(output_dir)
+            self.parseTextApp.save_content_tree(f"{output_dir}/{self.pdf_name_without_ext}.json")
+        return self.parseTextApp.content_tree
+
+    def get_unit_texts(self, output_dir=None):
+        if output_dir:
+            self.verify_or_make_dir(output_dir)
+            unit_texts = self.parseTextApp.get_unit_texts_from_content_tree()
+            with open(f"{output_dir}/{self.pdf_name_without_ext}_unit_texts.txt", "w", encoding="utf-8") as f:
+                for unit_text in unit_texts:
+                    f.write(unit_text + "\n")
+
+        return unit_texts
