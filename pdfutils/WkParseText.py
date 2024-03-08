@@ -54,8 +54,6 @@ class ParseText:
 
     def __init__(
         self,
-        path,
-        text=None,
         regular_rules_for_titles=None,
         match_page_header=None,
         debug=False,
@@ -75,26 +73,44 @@ class ParseText:
         self.debug = debug
         self.raw_text = None
         self.text = None
-        self.path = path
-        self.text = text
+        self.path = None
+        self.file_name = None
+        self.file_name_without_ext = None
         self.content_tree = {}  # 使用字典构建的树结构
 
-        self.file_name = os.path.basename(path)
-        self.file_name_without_ext = self.file_name.split(".")[0]
-        self.out_dir = os.path.dirname(path)
-        if not os.path.exists(f"{self.out_dir}/tmp"):
-            os.makedirs(f"{self.out_dir}/tmp")
-
-        self.read_text()
-
-    def read_text(self):
-        if self.text:
-            self.raw_text = self.text
+    def run(self, path=None, text=None, file_name_without_ext="unknown", tmp_out_dir="./tmp/"):
+        if not path and not text:
+            log.error("请指定待解析的txt文件路径或文本内容")
             return
 
+        if path:
+            self.path = path
+            self.text = self.read_text()
+            self.raw_text = self.text
+            self.file_name = os.path.basename(path)
+            self.file_name_without_ext = self.file_name.split(".")[0]
+        elif text:
+            self.text = text
+            self.raw_text = text
+            self.file_name = file_name_without_ext + ".pdf"
+            self.file_name_without_ext = file_name_without_ext
+
+        self.tmp_out_dir = tmp_out_dir
+        self.verify_or_make_dir(tmp_out_dir)
+
+        self.parseText()
+
+    def verify_or_make_dir(self, path: str):
+        if not path:
+            raise Exception("路径为空")
+        dirname = os.path.dirname(path)
+        if not os.path.exists(dirname):
+            os.makedirs(dirname)
+
+    def read_text(self):
         with open(self.path, "r", encoding="utf-8") as f:
-            self.raw_text = f.read()
-            self.text = self.raw_text
+            text = f.read()
+        return text
 
     def parseText(self):
         self.remove_blank()
@@ -111,7 +127,7 @@ class ParseText:
         self.text = re.sub(r"\s+$", "", self.text, flags=re.M)  # 去除结尾空行
 
         if self.debug:
-            with open(f"{self.out_dir}/tmp/{self.file_name_without_ext}_remove_blank.txt", "w", encoding="utf-8") as f:
+            with open(f"{self.tmp_out_dir}/{self.file_name_without_ext}_remove_blank.txt", "w", encoding="utf-8") as f:
                 f.write(self.text)
 
     def remove_redundancy(self):
@@ -123,7 +139,7 @@ class ParseText:
             self.text = re.sub(match_redundancy, "", self.text, flags=re.M)
 
         if self.debug:
-            with open(f"{self.out_dir}/tmp/{self.file_name_without_ext}_remove_redundancy.txt", "w", encoding="utf-8") as f:
+            with open(f"{self.tmp_out_dir}/{self.file_name_without_ext}_remove_redundancy.txt", "w", encoding="utf-8") as f:
                 f.write(self.text)
 
     def remove_catalog(self):
@@ -133,7 +149,7 @@ class ParseText:
 
         self.text = re.sub(r".*\.{50}.*\r?\n", "", self.text, flags=re.M)  # 去除目录信息
         if self.debug:
-            with open(f"{self.out_dir}/tmp/{self.file_name_without_ext}_remove_catalog.txt", "w", encoding="utf-8") as f:
+            with open(f"{self.tmp_out_dir}/{self.file_name_without_ext}_remove_catalog.txt", "w", encoding="utf-8") as f:
                 f.write(self.text)
 
     def get_match_titles_of_level_n(self, text, n):
