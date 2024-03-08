@@ -62,7 +62,6 @@ class PdfToText:
         self.file_name = os.path.basename(self.file_path)
         self.file_name_without_ext = self.file_name.removesuffix(".pdf")
 
-        self.verify_or_make_dir(out_text_path)
         self.verify_or_make_dir(table_debugger_dir)
         self.verify_or_make_dir(image_debugger_dir)
 
@@ -82,7 +81,7 @@ class PdfToText:
 
                 text += page.extract_text() + "\n"
 
-            if not out_text_path:
+            if out_text_path:
                 self.verify_or_make_dir(out_text_path)
                 with open(out_text_path, "w", encoding="utf-8") as f:
                     f.write(text)
