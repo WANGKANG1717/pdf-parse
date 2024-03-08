@@ -1,0 +1,85 @@
+# -*- coding: utf-8 -*-
+# @Date     : 2024-03-08 14:19:30
+# @Author   : WANGKANG
+# @Blog     :
+# @Email    : 1686617586@qq.com
+# @Filepath : pdfutils\WkImageToText.py
+# @Brief    : image to text
+# Copyright 2024 WANGKANG, All Rights Reserved.
+
+from pdfutils.WkPdfToImage import PdfToImage
+from cnocr import CnOcr
+import os
+from pdfutils.WkLog_new import log
+
+ocr = CnOcr()
+
+
+class ImageToText:
+    """
+    使用cnOcr库将pdf转为文本文件
+    总体思路是: 1. 将pdf转为png图片 2. 调用cnOcr库进行文字识别 3. 输出结果
+    """
+
+    def __init__(self, pdf_path, tmp_images_dir="./tmp/images"):
+        self.pdf_path = pdf_path  # pdf文件路径
+        self.tmp_images_dir = tmp_images_dir  # 输出目录
+        self.pdf_image_list = []  # 存放pdf转化后的图片路径列表
+
+        if not os.path.exists(self.pdf_path) or not os.path.isfile(self.pdf_path):
+            raise Exception("文件不存在！")
+        if not self.pdf_path.endswith(".pdf"):
+            raise Exception("文件格式有误！")
+
+        self.file_name = os.path.basename(self.pdf_path)
+        self.file_name_without_ext = self.file_name.removesuffix(".pdf")
+
+        self.verify_or_make_dir(self.tmp_images_dir)
+
+    def verify_or_make_dir(self, path: str):
+        if not path:
+            return
+        dirname = os.path.dirname(path)
+        if not os.path.exists(dirname):
+            os.makedirs(dirname)
+
+    def pdfToImage(self):
+        """
+        将pdf文件转为图片
+        """
+        pdf_image_list = []
+        pdfToImage = PdfToImage(self.pdf_path)  # 实例化PdfToImage类
+        for i in range(1, pdfToImage.total + 1):
+            path = os.path.join(self.tmp_images_dir, self.file_name_without_ext + "_" + str(i) + ".png")
+            pdf_image_list.append(path)
+
+            # 保存图片
+            pdfToImage.save(i, path)
+        log.info("pdf转图片成功！")
+        return pdf_image_list
+
+    def imageToText(self, pdf_image_list):
+        """
+        图片转为文本
+        """
+
+        text = ""
+        for path in pdf_image_list:
+            out = ocr.ocr(path)
+            for line in out:
+                text += line["text"] + "\n"
+
+        log.info("图片转文本成功！")
+        return text
+
+    def run(self, text_save_path=None):
+        self.pdf_image_list = self.pdfToImage()
+        text = self.imageToText(self.pdf_image_list)
+        log.info("扫描件pdf转文本成功！")
+
+        if text_save_path:
+            with open(text_save_path, "w", encoding="utf-8") as f:
+                f.write(text)
+            log.info("文本文件保存成功！")
+
+        return text

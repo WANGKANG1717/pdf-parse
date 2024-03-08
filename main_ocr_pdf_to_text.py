@@ -1,0 +1,16 @@
+# -*- coding: utf-8 -*-
+# @Date     : 2024-03-08 14:35:26
+# @Author   : WANGKANG
+# @Blog     :
+# @Email    : 1686617586@qq.com
+# @Filepath : main_ocr_pdf_to_text.py
+# @Brief    : 测试WkPdfToTxtByOCR类
+# Copyright 2024 WANGKANG, All Rights Reserved.
+
+from pdfutils.WkPdfToTextByOcr import ImageToText
+
+if __name__ == "__main__":
+    file_path = "./pdf/扫描件/浙江省人民政府文件.pdf"
+    imageToText = ImageToText(file_path)
+    text = imageToText.run()
+    print(text)
