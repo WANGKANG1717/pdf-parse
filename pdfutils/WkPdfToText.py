@@ -38,7 +38,6 @@ class PdfToText:
     def __init__(
         self,
         file_path,
-        out_text_path,
         table_debugger_dir=None,
         image_debugger_dir=None,
         debug=False,
@@ -46,12 +45,11 @@ class PdfToText:
         """
         pdf转txt类
         :param file_path:需要提取的pdf根目录
-        :param out_text_path:输出txt目录
         :param table_debugger_path:表格debugger目录
         :param image_debugger_path:图片debugger目录
+        :param debug:是否开启debug模式
         """
         self.file_path: str = file_path
-        self.out_text_path: str = out_text_path
         self.table_debugger_dir: str = table_debugger_dir
         self.image_debugger_dir: str = image_debugger_dir
         self.debug = debug
@@ -68,8 +66,12 @@ class PdfToText:
         self.verify_or_make_dir(table_debugger_dir)
         self.verify_or_make_dir(image_debugger_dir)
 
-    def run(self):
-        # 按照指定路径保存文件
+    def run(self, out_text_path: str = None):
+        """
+        运行pdf转txt
+        :param out_text_path: 输出txt路径 如果不指定则默认不输出到txt文件
+        :return: txt内容
+        """
         with pdfplumber.open(self.file_path) as pdf:
             text = ""
             for page in pdf.pages:
@@ -79,20 +81,12 @@ class PdfToText:
                 self.extract_images(page)
 
                 text += page.extract_text() + "\n"
-            with open(self.out_text_path, "w", encoding="utf-8") as f:
-                f.write(text)
 
-    def run_2(self):
-        # 不保存文件直接返回文本内容
-        with pdfplumber.open(self.file_path) as pdf:
-            text = ""
-            for page in pdf.pages:
-                if page.page_number == 1:
-                    continue
-                self.extract_tables(page)
-                self.extract_images(page)
+            if not out_text_path:
+                self.verify_or_make_dir(out_text_path)
+                with open(out_text_path, "w", encoding="utf-8") as f:
+                    f.write(text)
 
-                text += page.extract_text() + "\n"
             return text
 
     def extract_tables(self, page: Page):
