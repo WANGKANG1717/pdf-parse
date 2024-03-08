@@ -77,6 +77,7 @@ class ParseText:
         self.file_name = None
         self.file_name_without_ext = None
         self.content_tree = {}  # 使用字典构建的树结构
+        self.unit_texts = None  # 单元文本列表
 
     def run(self, path=None, text=None, file_name_without_ext="unknown", tmp_out_dir="./tmp/"):
         if not path and not text:
@@ -96,9 +97,32 @@ class ParseText:
             self.file_name_without_ext = file_name_without_ext
 
         self.tmp_out_dir = tmp_out_dir
-        self.verify_or_make_dir(tmp_out_dir)
+
+        if self.debug:
+            self.verify_or_make_dir(tmp_out_dir)
 
         self.parseText()
+        self.get_unit_texts_from_content_tree()
+
+    def get_content_tree(self):
+        return self.content_tree
+
+    def get_unit_texts(self):
+        return self.unit_texts
+
+    def save_content_tree(self, path):
+        self.verify_or_make_dir(path)
+        json.dump(
+            self.content_tree,
+            open(path, "w", encoding="utf-8"),
+            ensure_ascii=False,
+        )
+
+    def save_unit_texts(self, path):
+        self.verify_or_make_dir(path)
+        with open(path, "w", encoding="utf-8") as f:
+            for unit_text in self.unit_texts:
+                f.write(unit_text + "\n")
 
     def verify_or_make_dir(self, path: str):
         if not path:
@@ -226,16 +250,6 @@ class ParseText:
         else:
             return [redundant_content, title_content]
 
-    def save_content_tree(self, path):
-        out_dir = os.path.dirname(path)
-        if not os.path.exists(out_dir):
-            os.makedirs(out_dir)
-        json.dump(
-            self.content_tree,
-            open(path, "w", encoding="utf-8"),
-            ensure_ascii=False,
-        )
-
     def get_index(self, text: str):
         """这个拿到index的算法目前还是有点问题的"""
         if re.match("第(.+)章", text):  # 这里有明显的bug，只考虑了单数的汉字，没有考虑较大的数字
@@ -261,7 +275,7 @@ class ParseText:
         :param alignment_strategy:对齐策略，up:向上对齐 down:向下对齐
         :param split_char:分割符
         """
-        return self._get_unit_texts_from_content_tree(self.content_tree, max_content_length, alignment_strategy, split_char)
+        self.unit_texts = self._get_unit_texts_from_content_tree(self.content_tree, max_content_length, alignment_strategy, split_char)
 
     def _get_unit_texts_from_content_tree(self, content, max_content_length, alignment_strategy, split_char):
         """
