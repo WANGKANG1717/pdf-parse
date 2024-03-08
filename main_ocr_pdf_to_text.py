@@ -11,6 +11,6 @@ from pdfutils.WkPdfToTextByOcr import ImageToText
 
 if __name__ == "__main__":
     file_path = "./pdf/扫描件/浙江省人民政府文件.pdf"
-    imageToText = ImageToText(file_path)
-    text = imageToText.run()
+    imageToText = ImageToText(file_path, tmp_images_dir="./pdf/扫描件/images/")
+    text = imageToText.run(text_save_path="./tmp/tmp.txt")
     print(text)

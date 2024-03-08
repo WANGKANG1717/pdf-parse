@@ -78,6 +78,7 @@ class ImageToText:
         log.info("扫描件pdf转文本成功！")
 
         if text_save_path:
+            self.verify_or_make_dir(text_save_path)
             with open(text_save_path, "w", encoding="utf-8") as f:
                 f.write(text)
             log.info("文本文件保存成功！")
