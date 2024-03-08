@@ -36,5 +36,9 @@ class PdfToContentTree:
         app = ParseText(path=f"{self.output_dir}/{self.pdf_name_without_ext}.txt", text=text, debug=self.debug)
         app.parseText()
         app.save_content_tree(f"{self.output_dir}/{self.pdf_name_without_ext}.json")
+        unit_texts = app.get_unit_texts_from_content_tree()
+        with open(f"{self.output_dir}/{self.pdf_name_without_ext}_unit_texts.txt", "w", encoding="utf-8") as f:
+            for unit_text in unit_texts:
+                f.write(unit_text + "\n")
 
         log.info(f"解析pdf文件 {self.pdf_path} 成功，输出路径为 {self.output_dir}")

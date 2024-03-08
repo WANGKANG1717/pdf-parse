@@ -238,7 +238,7 @@ class ParseText:
                 break
         return num
 
-    def get_unit_texts_from_content_tree(self, max_content_length=200, alignment_strategy="up", split_char="|"):
+    def get_unit_texts_from_content_tree(self, max_content_length=200, alignment_strategy="down", split_char="|"):
         """
         得到可以直接存入数据库中的一级单位文本
         :param max_content_length:最大内容长度（除标题）
