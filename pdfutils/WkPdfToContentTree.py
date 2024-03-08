@@ -8,9 +8,9 @@
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
 import os
-from utils.WkLog_new import log
-from utils.WkParseText import ParseText
-from utils.WkPdfToText import PdfToText
+from pdfutils.WkLog_new import log
+from pdfutils.WkParseText import ParseText
+from pdfutils.WkPdfToText import PdfToText
 
 
 class PdfToContentTree:

@@ -14,7 +14,7 @@ from pdfplumber.page import Page
 import tqdm
 import random
 
-from utils.WkLog_new import log
+from pdfutils.WkLog_new import log
 
 
 class PdfToText:

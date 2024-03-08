@@ -10,7 +10,7 @@ import re
 import json
 import sys
 
-from utils.WkLog_new import log
+from pdfutils.WkLog_new import log
 
 log.time_format = "%Y-%m-%d %H:%M:%S"
 

@@ -7,7 +7,7 @@
 # @Brief    : 测试 WkPdfToContentTree
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
-from utils.WkPdfToContentTree import PdfToContentTree
+from pdfutils.WkPdfToContentTree import PdfToContentTree
 
 if __name__ == "__main__":
     app = PdfToContentTree(pdf_path="./pdf/商飞/结构机加件设计要求.pdf", output_dir="./pdf/商飞", debug=True)
