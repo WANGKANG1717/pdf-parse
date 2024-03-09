@@ -11,6 +11,7 @@ import re
 from pdfutils.WkLog_new import log
 
 
+# todo: 使用大模型进行文本格式化
 class FormatText:
     REGULAR_RULES_FOR_TITLES: list[list] = [  # 分级匹配标题信息
         [r"(^[0-9]+[. ]+[\u4e00-\u9fa5a-zA-Z0-9、]+$|前 言$)", r"(^[零一二三四五六七八九十]+[、 ]+[\u4e00-\u9fa5a-zA-Z0-9、]+)"],  # 1级标题
