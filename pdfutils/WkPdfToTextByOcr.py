@@ -15,7 +15,7 @@ from pdfutils.WkLog_new import log
 ocr = CnOcr()
 
 
-class ImageToText:
+class PdfToTextByOcr:
     """
     使用cnOcr库将pdf转为文本文件
     总体思路是: 1. 将pdf转为png图片 2. 调用cnOcr库进行文字识别 3. 输出结果
