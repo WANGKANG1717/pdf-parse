@@ -11,33 +11,13 @@ import json
 import sys
 
 from pdfutils.WkLog_new import log
+from pdfutils.WkFormatText import FormatText
+from pdfutils.WkConfig import REGULAR_RULES_FOR_TITLES
 
 log.time_format = "%Y-%m-%d %H:%M:%S"
 
 
-# def handle_global_exception(exc_type, exc_value, exc_traceback):
-#     # 在此处处理全局异常
-#     print("全局异常信息：")
-#     print("异常类型：", exc_type)
-#     print("异常值：", exc_value)
-#     print("异常追踪：", exc_traceback.tb_frame)
-
-
-# sys.excepthook = handle_global_exception
-
-
 class ParseText:
-    REGULAR_RULES_FOR_TITLES: list[list] = [  # 分级匹配标题信息
-        [r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、]+$|前 言$)"],  # 1级标题
-        [r"(^[0-9]+[.][0-9]+ .+)"],  # 2级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 3级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 4级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 5级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 6级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 7级标题
-    ]
-    MATCH_REDUNDANCY: list | str = [r"(^第[\d]+页 共[\d]+页\n)", r"(^目 次\n)", r"(^目 录\n)", r"(^[\d]+ \|页\n)", r"^_[\d]+_\n"]  # 冗余信息去除 包含页头、页尾等信息
-
     NUM_MAP = {
         "零": 0,
         "一": 1,
@@ -54,21 +34,11 @@ class ParseText:
 
     def __init__(
         self,
-        regular_rules_for_titles=None,
-        match_page_header=None,
         debug=False,
     ) -> None:
         """
-        :param path: 待解析的txt文件路径
-        :param text: 待解析的txt文本内容，优先级高于path
-        :param regular_rules_for_titles: 正则匹配标题的规则，默认使用self.REGULAR_RULES_FOR_TITLES
-        :param match_page_header: 匹配页眉的正则规则，默认使用self.MATCH_PAGE_HEADER
         :param debug: 是否开启调试模式，默认关闭
         """
-        if regular_rules_for_titles:
-            self.REGULAR_RULES_FOR_TITLES = regular_rules_for_titles
-        if match_page_header:
-            self.MATCH_PAGE_HEADER = match_page_header
 
         self.debug = debug
         self.raw_text = None
@@ -78,6 +48,8 @@ class ParseText:
         self.file_name_without_ext = None
         self.content_tree = {}  # 使用字典构建的树结构
         self.unit_texts = None  # 单元文本列表
+
+        self.fromat_text = FormatText(debug=debug)
 
     def run(self, path=None, text=None, file_name_without_ext="unknown", tmp_out_dir="./tmp/"):
         """
@@ -148,47 +120,16 @@ class ParseText:
         return text
 
     def parseText(self):
-        self.remove_blank()
-        self.remove_redundancy()
-        self.remove_catalog()
+        self.text = self.fromat_text.run(text=self.text)
+        if self.debug:
+            with open(os.path.join(self.tmp_out_dir, self.file_name_without_ext + "_formatted.txt"), "w", encoding="utf-8") as f:
+                f.write(self.text)
+
         self.content_tree = {self.file_name_without_ext: self.parse_text_recursion(self.text, self.file_name_without_ext, 1)}
         # self.content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
 
-    def remove_blank(self):
-        self.text = re.sub(" +", " ", self.text, flags=re.M)  # 去除多余空格
-        self.text = re.sub("\x0c", "", self.text, flags=re.M)  # 去除乱码字符
-        self.text = re.sub("\n[\n ]*", "\n", self.text, flags=re.M)  # 去除多余换行符
-        self.text = re.sub(r"^\s+", "", self.text, flags=re.M)  # 去除开头空行
-        self.text = re.sub(r"\s+$", "", self.text, flags=re.M)  # 去除结尾空行
-
-        if self.debug:
-            with open(f"{self.tmp_out_dir}/{self.file_name_without_ext}_remove_blank.txt", "w", encoding="utf-8") as f:
-                f.write(self.text)
-
-    def remove_redundancy(self):
-        for match_redundancy in self.MATCH_REDUNDANCY:
-            if self.debug:
-                tmp = re.findall(match_redundancy, self.text, re.M)
-                if tmp:
-                    log.info(f"{tmp}")
-            self.text = re.sub(match_redundancy, "", self.text, flags=re.M)
-
-        if self.debug:
-            with open(f"{self.tmp_out_dir}/{self.file_name_without_ext}_remove_redundancy.txt", "w", encoding="utf-8") as f:
-                f.write(self.text)
-
-    def remove_catalog(self):
-        if self.debug:
-            tmp = re.findall(r".*\.{50}.*\r?\n", self.text, re.M)
-            log.info(f"{tmp}")
-
-        self.text = re.sub(r".*\.{50}.*\r?\n", "", self.text, flags=re.M)  # 去除目录信息
-        if self.debug:
-            with open(f"{self.tmp_out_dir}/{self.file_name_without_ext}_remove_catalog.txt", "w", encoding="utf-8") as f:
-                f.write(self.text)
-
     def get_match_titles_of_level_n(self, text, n):
-        for match_rule in self.REGULAR_RULES_FOR_TITLES[n - 1]:
+        for match_rule in REGULAR_RULES_FOR_TITLES[n - 1]:
             titles = re.findall(match_rule, text, re.M)
             if titles:
                 if self.debug:
