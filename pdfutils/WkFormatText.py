@@ -9,33 +9,11 @@
 import os
 import re
 from pdfutils.WkLog_new import log
+from pdfutils.WkConfig import REGULAR_RULES_FOR_TITLES, MATCH_REDUNDANCY, PARAGRAPH_END_FLAG
 
 
 # todo: 使用大模型进行文本格式化
 class FormatText:
-    REGULAR_RULES_FOR_TITLES: list[list] = [  # 分级匹配标题信息
-        [r"(^[0-9]+[. ]+[\u4e00-\u9fa5a-zA-Z0-9、]+$|前 言$)", r"(^[零一二三四五六七八九十]+[、 ]+[\u4e00-\u9fa5a-zA-Z0-9、]+)"],  # 1级标题
-        [r"(^[0-9]+[.][0-9]+[. ]+.+)"],  # 2级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[. ]+.+)"],  # 3级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[. ]+.+)"],  # 4级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[. ]+.+)"],  # 5级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[. ]+.+)"],  # 6级标题
-        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[. ]+.+)"],  # 7级标题
-    ]
-    MATCH_REDUNDANCY: list | str = [
-        r"(^第[\d]+页 共[\d]+页\n)",
-        r"(^目 次\n)",
-        r"(^目 录\n)",
-        r"(^[\d]+ \|页\n)",
-        r"(^_[\d]+_\n)",
-        r"(^-[\d]+-\n)",
-        r"(^一[\d]+一\n)",
-        r"(^一[\d]+\n)",
-        r"(^[\d]一+\n)",
-        r"(^[\d]+\n)",
-    ]  # 冗余信息去除 包含页头、页尾等信息
-    PARAGRAPH_END_FLAG = [".", "。", ")", "]", "）"]  # 用于标记段落结束的标志
-
     def __init__(self, debug=False):
         self.debug = debug
 
@@ -77,7 +55,7 @@ class FormatText:
         return: 清除冗余信息后的文本
         """
         # 去除冗余信息
-        for match_redundancy in self.MATCH_REDUNDANCY:
+        for match_redundancy in MATCH_REDUNDANCY:
             if self.debug:
                 tmp = re.findall(match_redundancy, text, re.M)
                 if tmp:
@@ -91,10 +69,10 @@ class FormatText:
         :return: 清除目录信息后的文本
         """
         if self.debug:
-            tmp = re.findall(r".*\.{50}.*\r?\n", text, re.M)
-            log.info(f"{tmp}")
+            tmp = re.findall(r".*\.{25}.*\r?\n", text, re.M)
+            log.info(f"{str(tmp)}")
 
-        text = re.sub(r".*\.{50}.*\r?\n", "", text, flags=re.M)  # 去除目录信息
+        text = re.sub(r".*\.{25}.*\r?\n", "", text, flags=re.M)  # 去除目录信息
         return text
 
     def restore_paragraph(self, text):
@@ -110,7 +88,7 @@ class FormatText:
                     new_lines.append(new_line)
                 new_line = ""
                 new_lines.append(line)
-            elif line[-1] in self.PARAGRAPH_END_FLAG:  # 句子结束
+            elif line[-1] in PARAGRAPH_END_FLAG:  # 句子结束
                 new_line += line
                 new_lines.append(new_line)
                 new_line = ""
@@ -126,7 +104,7 @@ class FormatText:
         :param line: 文本行
         :return: 判断是否为标题行
         """
-        for regular_rules in self.REGULAR_RULES_FOR_TITLES:
+        for regular_rules in REGULAR_RULES_FOR_TITLES:
             for rule in regular_rules:
                 if re.search(rule, line):
                     if self.debug:
