@@ -80,6 +80,13 @@ class ParseText:
         self.unit_texts = None  # 单元文本列表
 
     def run(self, path=None, text=None, file_name_without_ext="unknown", tmp_out_dir="./tmp/"):
+        """
+        运行解析器，解析txt文本内容，并返回解析结果
+        :param path: 待解析的txt文件路径
+        :param text: 待解析的txt文本内容，优先级高于path
+        :param file_name_without_ext: 文件名（不含扩展名）当path为空时，使用该参数作为文件名
+        :param tmp_out_dir: 临时输出目录
+        """
         if not path and not text:
             log.error("请指定待解析的txt文件路径或文本内容")
             return
@@ -88,14 +95,18 @@ class ParseText:
             self.path = path
             self.text = self.read_text()
             self.raw_text = self.text
-            self.file_name = os.path.basename(path)
+            if file_name_without_ext != "unknown":  # 如果指定了文件名，则使用指定的文件名
+                self.file_name = file_name_without_ext + ".txt"
+            else:  # 否则使用文件路径的最后一部分作为文件名
+                self.file_name = os.path.basename(path)
             self.file_name_without_ext = self.file_name.split(".")[0]
         elif text:
             self.text = text
             self.raw_text = text
-            self.file_name = file_name_without_ext + ".pdf"
+            if not file_name_without_ext:
+                log.warn("未指定文件名，使用默认文件名: unknown.txt")
+            self.file_name = file_name_without_ext + ".txt"
             self.file_name_without_ext = file_name_without_ext
-
         self.tmp_out_dir = tmp_out_dir
 
         if self.debug:
