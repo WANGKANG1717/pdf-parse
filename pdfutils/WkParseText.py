@@ -129,22 +129,29 @@ class ParseText:
         # self.content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
 
     def get_match_titles_of_level_n(self, text, n):
+        max_len = 0
+        res_titles = []
+        best_rule = ""
+
+        # todo 完善选择最佳正则机制
+        # 这里是通过检验匹配到的正则数量长短来进行盘点应该用什么正则去匹配
         for match_rule in REGULAR_RULES_FOR_TITLES[n - 1]:
             titles = re.findall(match_rule, text, re.M)
-            if titles:
-                if self.debug:
-                    log.info(f"match_rule: {match_rule}")
-                    log.info(f"titles of level {n}: {titles}")
+            if len(titles) > max_len:
+                max_len = len(titles)
+                res_titles = titles
+                rule = match_rule
 
+        if res_titles:
+            if self.debug:
+                log.info(f"match_rule: {best_rule}")
+                log.info(f"titles of level {n}: {res_titles}")
                 # todo 这里可能需要使用一定的规则检验标题的正确性，比如标题的序号是否连续等
                 # 设想方法：提取标题的序号，并进行排序
                 # 下面试几个例子
                 # ["1 a", "2 b", "3 c", "2 d", "4 e"] -> ["1 a", "2 b", "3 c", "4 e"]
                 # ["1.1 a", "1.2 b", "1.3 c", "1.2 d", "1.4 e"] -> ["1.1 a", "1.2 b", "1.3 c", "1.4 e"]
-
-                return titles
-
-        return []
+        return res_titles
 
     # 算法主函数
     def parse_text_recursion(self, text, cur_title, level):
