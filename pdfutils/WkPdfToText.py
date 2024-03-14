@@ -185,7 +185,9 @@ class PdfToText:
             name_top = name["top"]
             tmp_images = []
             for image in images:
-                if (name_top - self.MAX_GAP) <= image["bottom"] <= name_top:  # todo 这里可能有问题
+                if (
+                    (name_top - self.MAX_GAP) <= image["bottom"] <= name_top
+                ):  # todo 这里可能有问题 图片的名字可能在图片的上方，也可能在下方，需要进行两种情况的判断
                     tmp_images.append(image)
 
             if tmp_images:
