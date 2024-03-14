@@ -6,7 +6,7 @@
 # @Filepath : main.py
 # @Brief    : main
 # Copyright 2023 WANGKANG, All Rights Reserved.
-from utils.WkParseText import ParseText
+from pdfutils.WkParseText import ParseText
 import os
 
 # 用来匹配第N级标题
@@ -104,10 +104,14 @@ def run_in_dir():
 
 
 def run_in_file():
-    file_path = "./pdf2/text/后缘口盖结构设计规范.txt"
-    content_tree_path = "./pdf2/content_tree/后缘口盖结构设计规范.json"
-    app = ParseText(file_path, debug=False)
-    app.parseText()
+    # file_path = "./pdf/教科书/八年级上册物理.txt"
+    # content_tree_path = "./pdf/教科书/八年级上册物理.json"
+    # file_path = "./pdf/教科书/语文六年级上册.txt"
+    # content_tree_path = "./pdf/教科书/语文六年级上册.json"
+    file_path = "./pdf/教科书/六年级道德与政治.txt"
+    content_tree_path = "./pdf/教科书/六年级道德与政治.json"
+    app = ParseText(debug=True)
+    app.run(path=file_path)
     app.save_content_tree(content_tree_path)
 
 

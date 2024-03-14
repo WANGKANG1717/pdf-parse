@@ -1,5 +1,5 @@
 import os
-from utils.WkPdfToText import PdfToText
+from pdfutils.WkPdfToText import PdfToText
 
 
 def run_in_dir():
@@ -20,12 +20,18 @@ def run_in_dir():
 
 def run_in_file():
     app = PdfToText(
-        "./pdf2/后缘口盖结构设计规范.pdf",
-        "./pdf2/text/后缘口盖结构设计规范.txt",
-        "./pdf2/extract_table/",
-        "./pdf2/extract_image/",
+        "./pdf/教科书/六年级道德与政治.pdf",
+        "./pdf/教科书/六年级道德与政治/extract_table/",
+        "./pdf/教科书/六年级道德与政治/extract_image/",
+        debug=True,
     )
-    app.run()
+    app.run(out_text_path="./pdf/教科书/六年级道德与政治.txt")
+    # app = PdfToText(
+    #     "./pdf/教科书/八年级上册物理.pdf",
+    #     "./pdf/教科书/八年级上册物理/extract_table/",
+    #     "./pdf/教科书/八年级上册物理/extract_image/",
+    # )
+    # app.run(out_text_path="./pdf/教科书/八年级上册物理.txt")
 
 
 if __name__ == "__main__":

@@ -8,15 +8,16 @@
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
 from pdfutils.WkFormatText import FormatText
-from pdfutils.WkPdfToText import PdfToText
-from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
+
+# from pdfutils.WkPdfToText import PdfToText
+# from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
 
 if __name__ == "__main__":
-    text = PdfToText("./pdf/商飞/JY结构通用设计要求.pdf").run()
+    # text = PdfToText("./pdf/商飞/JY结构通用设计要求.pdf").run()
     # text = PdfToTextByOcr("./pdf/扫描件/浙江省人民政府文件.pdf").run()
-    with open("./output_raw.txt", "w", encoding="utf-8") as f:
-        f.write(text)
+    # with open("./output_raw.txt", "w", encoding="utf-8") as f:
+    #     f.write(text)
     app = FormatText(debug=True)
-    text = app.run(text=text)
+    text = app.run("./pdf/教科书/六年级道德与政治.txt")
     with open("./output.txt", "w", encoding="utf-8") as f:
         f.write(text)
