@@ -11,7 +11,6 @@ import sys
 import traceback
 import pdfplumber
 from pdfplumber.page import Page
-import tqdm
 import random
 
 from pdfutils.WkLog_new import log
@@ -20,7 +19,7 @@ from pdfutils.WkLog_new import log
 class PdfToText:
     MATCH_IMAGE_NAME = r"(图\d+[ \d.-]*[\u4e00-\u9fffa-zA-Z0-9()（）]+)"
     MATCH_TABLE_NAME = r"(表\d+[\d.-]*[ ]*[\u4e00-\u9fffa-zA-Z0-9()（）]+)"
-    INVALID_IMG_GAP = 10
+    INVALID_IMG_GAP = 50
     MAX_GAP = 100
 
     # 用以替换文件名中的非法符号
@@ -99,7 +98,14 @@ class PdfToText:
 
                 table_rects = []
                 for table in tables:
-                    table_rects.append({"x0": table.bbox[0], "x1": table.bbox[2], "top": table.bbox[1], "bottom": table.bbox[3]})
+                    table_rects.append(
+                        {
+                            "x0": table.bbox[0],
+                            "x1": table.bbox[2],
+                            "top": table.bbox[1],
+                            "bottom": table.bbox[3],
+                        }
+                    )
                     # print(table.bbox)
                     img.draw_rects(table_rects)
                 img.save(
@@ -128,6 +134,10 @@ class PdfToText:
 
             # 可能存在将一张图片识别为多张图片的情况，需要收送合并
             images, image_names = self.merge_images(page, self.file_name)
+
+            if not images:
+                return
+
             img.draw_rects(images)
             self.save_img_file(
                 img,
@@ -152,6 +162,7 @@ class PdfToText:
         1. 获得图片名称、图片的坐标信息
         2. 由于图片和图片名称是从左向右，从上到下解析，并且，一般来说图片名称上方的一排都是归属于一张图片
            所以可以从图片名称的坐标入手，合并图片坐标
+        3.
         """
         images = page.images
         raw_images_names = page.search(self.MATCH_IMAGE_NAME)
@@ -160,17 +171,13 @@ class PdfToText:
         res_image_name_list = []
 
         page_box = page.bbox
+        if self.debug:
+            log.info(f"page_number: {page.page_number}")
         # print(page_box)
-        for image in images:
-            if abs(image["top"] - image["bottom"]) <= self.INVALID_IMG_GAP or abs(image["x0"] - image["x1"]) <= self.INVALID_IMG_GAP:
-                images.remove(image)
-                continue
-            image["x0"] = image["x0"] if image["x0"] >= 0.0 else 0.0
-            image["top"] = image["top"] if image["top"] >= 0.0 else 0.0
-            image["x1"] = image["x1"] if image["x1"] <= page_box[2] else page_box[2]
-            image["bottom"] = image["bottom"] if image["bottom"] <= page_box[3] else page_box[3]
-            # print([image["x0"], image["top"], image["x1"], image["bottom"]])
-            # print(image["top"])
+        images = self.filter_valid_images(images, page_box)
+
+        if not images:
+            return [], []
 
         # print("*" * 50)
         for name in raw_images_names:
@@ -178,7 +185,7 @@ class PdfToText:
             name_top = name["top"]
             tmp_images = []
             for image in images:
-                if (name_top - self.MAX_GAP) <= image["bottom"] <= name_top:
+                if (name_top - self.MAX_GAP) <= image["bottom"] <= name_top:  # todo 这里可能有问题
                     tmp_images.append(image)
 
             if tmp_images:
@@ -197,6 +204,24 @@ class PdfToText:
             log.info(f"{res_image_name_list}")
         # sys.exit(0)
         return res_image_list, res_image_name_list
+
+    def filter_valid_images(self, images, page_box):
+        res_images = []
+        for image in images:
+            image["x0"] = image["x0"] if image["x0"] >= page_box[0] else page_box[0]
+            image["top"] = image["top"] if image["top"] >= page_box[1] else page_box[1]
+            image["x1"] = image["x1"] if image["x1"] <= page_box[2] else page_box[2]
+            image["bottom"] = image["bottom"] if image["bottom"] <= page_box[3] else page_box[3]
+            if (
+                abs(image["top"] - image["bottom"]) <= self.INVALID_IMG_GAP  # 图片高度过小
+                or abs(image["x0"] - image["x1"]) <= self.INVALID_IMG_GAP  # 图片宽度过小
+                or (
+                    image["x1"] <= image["x0"] or image["bottom"] <= image["top"]
+                )  # 图片左右或上下越界
+            ):
+                continue
+            res_images.append(image)
+        return res_images
 
     def merge_images_coordinate(self, images: list):
         res_rect = {
