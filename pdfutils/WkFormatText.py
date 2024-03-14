@@ -32,17 +32,11 @@ class FormatText:
             with open(path, "r") as f:
                 text = f.read()
         text = self.remove_blank(text)
-        if self.debug:
-            self.save_text(text, "./tmp/tmp_remove_blank.txt")
         text = self.remove_redundancy(text)
-        if self.debug:
-            self.save_text(text, "./tmp/tmp_remove_redundancy.txt")
+        text = self.remove_blank(text)
+        text = self.remove_redundancy(text)
         text = self.remove_catalog(text)
-        if self.debug:
-            self.save_text(text, "./tmp/tmp_remove_catalog.txt")
         text = self.restore_paragraph(text)
-        if self.debug:
-            self.save_text(text, "./tmp/tmp_restore_paragraph.txt")
         return text
 
     def remove_blank(self, text):
@@ -50,7 +44,7 @@ class FormatText:
         :param text: 文本内容
         :return: 清除空行、多余空格、乱码字符后的文本
         """
-        text = re.sub(" +", " ", text, flags=re.M)  # 去除多余空格
+        text = re.sub("[ ]+", " ", text, flags=re.M)  # 去除多余空格
         text = re.sub("\x0c", "", text, flags=re.M)  # 去除乱码字符
         text = re.sub("\n[\n ]*", "\n", text, flags=re.M)  # 去除多余换行符
         text = re.sub(r"^\s+", "", text, flags=re.M)  # 去除开头空行
