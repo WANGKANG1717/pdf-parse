@@ -96,27 +96,55 @@ class PdfToText:
             if tables:
                 img = page.to_image()
 
+                table_bboxs = self.filter_valid_tables(tables, page.bbox)
+
                 table_rects = []
-                for table in tables:
+                for table_bbox in table_bboxs:
                     table_rects.append(
                         {
-                            "x0": table.bbox[0],
-                            "x1": table.bbox[2],
-                            "top": table.bbox[1],
-                            "bottom": table.bbox[3],
+                            "x0": table_bbox[0],
+                            "x1": table_bbox[2],
+                            "top": table_bbox[1],
+                            "bottom": table_bbox[3],
                         }
                     )
-                    # print(table.bbox)
                     img.draw_rects(table_rects)
-                img.save(
-                    os.path.join(
-                        self.table_debugger_dir,
-                        f"{self.file_name_without_ext}_extract_tables_{page.page_number}.png",
-                    ),
-                    format="PNG",
-                )
+                if table_rects:
+                    img.save(
+                        os.path.join(
+                            self.table_debugger_dir,
+                            f"{self.file_name_without_ext}_extract_tables_{page.page_number}.png",
+                        ),
+                        format="PNG",
+                    )
         except:
             print(traceback.format_exc())
+
+    def filter_valid_tables(self, tables, page_box):
+        res_tables = []
+        for table in tables:
+            table_bbox = [table.bbox[0], table.bbox[1], table.bbox[2], table.bbox[3]]
+            table_bbox[0] = table_bbox[0] if table_bbox[0] >= page_box[0] else page_box[0]
+            table_bbox[1] = table_bbox[1] if table_bbox[1] >= page_box[1] else page_box[1]
+            table_bbox[2] = table_bbox[2] if table_bbox[2] <= page_box[2] else page_box[2]
+            table_bbox[3] = table_bbox[3] if table_bbox[3] <= page_box[3] else page_box[3]
+            if (
+                abs(table_bbox[1] - table_bbox[3]) <= self.INVALID_IMG_GAP  # 表格高度过小
+                or abs(table_bbox[0] - table_bbox[2]) <= self.INVALID_IMG_GAP  # 表格宽度过小
+                or (
+                    table_bbox[2] <= table_bbox[0] or table_bbox[3] <= table_bbox[1]
+                )  # 表格左右或上下越界
+            ):
+                continue
+            if (
+                table_bbox[0] <= page_box[0] + self.INVALID_IMG_GAP
+                and table_bbox[1] <= page_box[1] + self.INVALID_IMG_GAP
+                and table_bbox[2] >= page_box[2] - self.INVALID_IMG_GAP
+                and table_bbox[3] >= page_box[3] - self.INVALID_IMG_GAP
+            ):
+                continue
+            res_tables.append(table_bbox)
+        return res_tables
 
     def extract_images(self, page: Page):
         """
@@ -125,33 +153,33 @@ class PdfToText:
         2. 精细化调正切割图片的算法，多张子图片合成完整的一张
         这里采用的方法是，如果发现一张图片被识别为多张图片，则程序会采用一定的拼接策略将多张疑似为一张的图片进行拼接，然后再进行下面的步骤
         """
-        # try:
-        if not self.image_debugger_dir:
-            return
-
-        if page.images:
-            img = page.to_image()
-
-            # 可能存在将一张图片识别为多张图片的情况，需要收送合并
-            images, image_names = self.merge_images(page, self.file_name)
-
-            if not images:
+        try:
+            if not self.image_debugger_dir:
                 return
 
-            img.draw_rects(images)
-            self.save_img_file(
-                img,
-                f"{self.file_name_without_ext}_extract_images_{page.page_number}.png",
-            )
-            for image, name in zip(images, image_names):
-                # print(image)
-                crop_page = page.crop((image["x0"], image["top"], image["x1"], image["bottom"]))
+            if page.images:
+                img = page.to_image()
+
+                # 可能存在将一张图片识别为多张图片的情况，需要收送合并
+                images, image_names = self.merge_images(page, self.file_name)
+
+                if not images:
+                    return
+
+                img.draw_rects(images)
                 self.save_img_file(
-                    crop_page.to_image(),
-                    f"{self.file_name_without_ext}_extract_images_{page.page_number}_{name}.png",
+                    img,
+                    f"{self.file_name_without_ext}_extract_images_{page.page_number}.png",
                 )
-        # except:
-        #     print(traceback.format_exc())
+                for image, name in zip(images, image_names):
+                    # print(image)
+                    crop_page = page.crop((image["x0"], image["top"], image["x1"], image["bottom"]))
+                    self.save_img_file(
+                        crop_page.to_image(),
+                        f"{self.file_name_without_ext}_extract_images_{page.page_number}_{name}.png",
+                    )
+        except:
+            print(traceback.format_exc())
 
     def merge_images(self, page: Page, file_name=None):
         """
