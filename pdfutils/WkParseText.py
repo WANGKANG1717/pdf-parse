@@ -122,10 +122,18 @@ class ParseText:
     def parseText(self):
         self.text = self.fromat_text.run(text=self.text)
         if self.debug:
-            with open(os.path.join(self.tmp_out_dir, self.file_name_without_ext + "_formatted.txt"), "w", encoding="utf-8") as f:
+            with open(
+                os.path.join(self.tmp_out_dir, self.file_name_without_ext + "_formatted.txt"),
+                "w",
+                encoding="utf-8",
+            ) as f:
                 f.write(self.text)
 
-        self.content_tree = {self.file_name_without_ext: self.parse_text_recursion(self.text, self.file_name_without_ext, 1)}
+        self.content_tree = {
+            self.file_name_without_ext: self.parse_text_recursion(
+                self.text, self.file_name_without_ext, 1
+            )
+        }
         # self.content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
 
     def get_match_titles_of_level_n(self, text, n):
@@ -145,13 +153,38 @@ class ParseText:
         if res_titles:
             if self.debug:
                 log.info(f"match_rule: {best_rule}")
-                log.info(f"titles of level {n}: {res_titles}")
-                # todo 这里可能需要使用一定的规则检验标题的正确性，比如标题的序号是否连续等
-                # 设想方法：提取标题的序号，并进行排序
-                # 下面试几个例子
-                # ["1 a", "2 b", "3 c", "2 d", "4 e"] -> ["1 a", "2 b", "3 c", "4 e"]
-                # ["1.1 a", "1.2 b", "1.3 c", "1.2 d", "1.4 e"] -> ["1.1 a", "1.2 b", "1.3 c", "1.4 e"]
+                log.info(f"not filtered titles of level {n}: {res_titles}")
+            res_titles = self.filter_titles(res_titles)  # 过滤掉不符合要求的标题
+            if self.debug:
+                log.info(f"filtered titles of level {n}: {res_titles}")
+
         return res_titles
+
+    def filter_titles(self, titles):  # todo 有待完善
+        """
+        过滤掉不符合要求的标题
+        这里的过滤条件是标题序号连续性，后续可以考虑其他因素
+
+        # 设想方法：提取标题的序号，并进行排序
+        # 下面试几个例子
+        # ["1 a", "2 b", "3 c", "2 d", "4 e"] -> ["1 a", "2 b", "3 c", "4 e"]
+        # ["1.1 a", "1.2 b", "1.3 c", "1.2 d", "1.4 e"] -> ["1.1 a", "1.2 b", "1.3 c", "1.4 e"]
+        """
+        filtered_titles = []
+        pre_index = -1
+        for title in titles:
+            index = re.match(r"(^\d+)", title).group()
+            if not index:  # 标题中没有数字，不进行过滤
+                filtered_titles.append(title)
+                continue
+
+            index = int(index)
+            if (pre_index != -1 and (index >= pre_index)) or (
+                pre_index == -1 and index > pre_index
+            ):
+                filtered_titles.append(title)
+                pre_index = index
+        return filtered_titles
 
     # 算法主函数
     def parse_text_recursion(self, text, cur_title, level):
@@ -171,7 +204,9 @@ class ParseText:
             redundant_content, title_content = title_content[0], title_content[1]
             tmp_tree__ = {}
             for title in sub_titles:
-                tmp_tree__[title] = self.parse_text_recursion(title_content[title], title, level + 1)
+                tmp_tree__[title] = self.parse_text_recursion(
+                    title_content[title], title, level + 1
+                )
             tmp_tree = [
                 # todo 这里是递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
                 # 需要一个文本格式化模块
@@ -227,16 +262,22 @@ class ParseText:
                 break
         return num
 
-    def get_unit_texts_from_content_tree(self, max_content_length=200, alignment_strategy="down", split_char="|"):
+    def get_unit_texts_from_content_tree(
+        self, max_content_length=200, alignment_strategy="down", split_char="|"
+    ):
         """
         得到可以直接存入数据库中的一级单位文本
         :param max_content_length:最大内容长度（除标题）
         :param alignment_strategy:对齐策略，up:向上对齐 down:向下对齐
         :param split_char:分割符
         """
-        self.unit_texts = self._get_unit_texts_from_content_tree(self.content_tree, max_content_length, alignment_strategy, split_char)
+        self.unit_texts = self._get_unit_texts_from_content_tree(
+            self.content_tree, max_content_length, alignment_strategy, split_char
+        )
 
-    def _get_unit_texts_from_content_tree(self, content, max_content_length, alignment_strategy, split_char):
+    def _get_unit_texts_from_content_tree(
+        self, content, max_content_length, alignment_strategy, split_char
+    ):
         """
         仍然是采用递归获得存入向量数据库中的元数据
         """
@@ -249,11 +290,15 @@ class ParseText:
         elif isinstance(content, list):
             return [
                 content[0],
-                *self._get_unit_texts_from_content_tree(content[1], max_content_length, alignment_strategy, split_char),
+                *self._get_unit_texts_from_content_tree(
+                    content[1], max_content_length, alignment_strategy, split_char
+                ),
             ]
         elif isinstance(content, dict):
             for title in content.keys():
-                sub_unit_texts = self._get_unit_texts_from_content_tree(content[title], max_content_length, alignment_strategy, split_char)
+                sub_unit_texts = self._get_unit_texts_from_content_tree(
+                    content[title], max_content_length, alignment_strategy, split_char
+                )
                 # print(sub_unit_texts)
                 for sub_unit_text in sub_unit_texts:
                     unit_texts.append(f"{title}{split_char}{sub_unit_text}")
