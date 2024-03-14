@@ -32,9 +32,17 @@ class FormatText:
             with open(path, "r") as f:
                 text = f.read()
         text = self.remove_blank(text)
+        if self.debug:
+            self.save_text(text, "./tmp/tmp_remove_blank.txt")
         text = self.remove_redundancy(text)
+        if self.debug:
+            self.save_text(text, "./tmp/tmp_remove_redundancy.txt")
         text = self.remove_catalog(text)
+        if self.debug:
+            self.save_text(text, "./tmp/tmp_remove_catalog.txt")
         text = self.restore_paragraph(text)
+        if self.debug:
+            self.save_text(text, "./tmp/tmp_restore_paragraph.txt")
         return text
 
     def remove_blank(self, text):
@@ -111,3 +119,13 @@ class FormatText:
                         log.info(f"title: {line}")
                     return True
         return False
+
+    def save_text(self, text, path):
+        """
+        :param text: 文本内容
+        :param path: 保存路径
+        """
+        if not os.path.exists(os.path.dirname(path)):
+            os.makedirs(os.path.dirname(path))
+        with open(path, "w") as f:
+            f.write(text)
