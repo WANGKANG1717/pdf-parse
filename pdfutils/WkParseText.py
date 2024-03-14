@@ -173,12 +173,12 @@ class ParseText:
         filtered_titles = []
         pre_index = -1
         for title in titles:
-            index = re.match(r"(^\d+)", title).group()
+            index = re.match(r"(^\d+)", title)
             if not index:  # 标题中没有数字，不进行过滤
                 filtered_titles.append(title)
                 continue
 
-            index = int(index)
+            index = int(index.group())
             if (pre_index != -1 and (index >= pre_index)) or (
                 pre_index == -1 and index > pre_index
             ):
