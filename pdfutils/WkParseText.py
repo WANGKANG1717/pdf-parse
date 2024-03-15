@@ -145,7 +145,18 @@ class ParseText:
         # 这里是通过检验匹配到的正则数量长短来进行盘点应该用什么正则去匹配
         for match_rule in REGULAR_RULES_FOR_TITLES[n - 1]:
             titles = re.findall(match_rule, text, re.M)
-            if len(titles) > max_len:
+            titles_text = "\n".join(titles)
+            if re.findall("(^第[零一二三四五六七八九十]+章)", titles_text, re.M):
+                max_len = len(titles)
+                res_titles = titles
+                rule = match_rule
+                break
+            elif re.findall("(^第[零一二三四五六七八九十]+节)", titles_text, re.M):
+                max_len = len(titles)
+                res_titles = titles
+                rule = match_rule
+                break
+            elif len(titles) > max_len or not res_titles:
                 max_len = len(titles)
                 res_titles = titles
                 rule = match_rule
