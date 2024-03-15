@@ -14,12 +14,16 @@ from pdfutils.WkPdfToText import PdfToText
 
 
 class PdfToContentTree:
-    def __init__(self, pdf_path, debug=False):
+    def __init__(self, pdf_path, file_name_without_ext=None, debug=False):
         self.pdf_path = pdf_path
         self.debug = debug
 
-        self.pdf_name = os.path.basename(pdf_path)
-        self.pdf_name_without_ext = self.pdf_name.split(".")[0]
+        if not file_name_without_ext:
+            self.pdf_name = os.path.basename(pdf_path)
+            self.pdf_name_without_ext = self.pdf_name.split(".")[0]
+        else:
+            self.pdf_name = f"{file_name_without_ext}.pdf"
+            self.pdf_name_without_ext = file_name_without_ext
 
         self.parseTextApp = None
 
@@ -58,6 +62,8 @@ class PdfToContentTree:
 
     def get_unit_texts(self, output_dir=None):
         if output_dir:
-            self.parseTextApp.save_unit_texts(f"{output_dir}/{self.pdf_name_without_ext}_unit_texts.txt")
+            self.parseTextApp.save_unit_texts(
+                f"{output_dir}/{self.pdf_name_without_ext}_unit_texts.txt"
+            )
 
         return self.parseTextApp.get_unit_texts()
