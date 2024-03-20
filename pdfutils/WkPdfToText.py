@@ -52,6 +52,7 @@ class PdfToText:
         self.table_debugger_dir: str = table_debugger_dir
         self.image_debugger_dir: str = image_debugger_dir
         self.debug = debug
+        self.page_nums = 0  # 总页数
 
         if not os.path.exists(self.file_path) or not os.path.isfile(self.file_path):
             raise Exception("文件不存在！")
@@ -71,6 +72,9 @@ class PdfToText:
         :return: txt内容
         """
         with pdfplumber.open(self.file_path) as pdf:
+            self.page_nums = len(pdf.pages)
+            if self.debug:
+                log.info(f"{self.file_name_without_ext}：共{self.page_nums}页")
             text = ""
             for page in pdf.pages:
                 if page.page_number == 1:
@@ -86,6 +90,13 @@ class PdfToText:
                     f.write(text)
 
             return text
+
+    def get_pdf_page_nums(self):
+        """
+        获取pdf页数
+        :return: 页数
+        """
+        return self.page_nums
 
     def extract_tables(self, page: Page):
         try:
