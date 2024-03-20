@@ -17,6 +17,8 @@ class PdfToContentTree:
     def __init__(self, pdf_path, file_name_without_ext=None, debug=False):
         self.pdf_path = pdf_path
         self.debug = debug
+        self.pdfToTextApp = None  # 解析pdf文件
+        self.parseTextApp = None  # 解析文本内容
 
         if not file_name_without_ext:
             self.pdf_name = os.path.basename(pdf_path)
@@ -24,8 +26,6 @@ class PdfToContentTree:
         else:
             self.pdf_name = f"{file_name_without_ext}.pdf"
             self.pdf_name_without_ext = file_name_without_ext
-
-        self.parseTextApp = None
 
     def verify_or_make_dir(self, path: str):
         if not path:
@@ -38,18 +38,20 @@ class PdfToContentTree:
         # 解析pdf文件
         if output_dir:
             self.verify_or_make_dir(output_dir)
-            text = PdfToText(
+            self.pdfToTextApp = PdfToText(
                 self.pdf_path,
                 f"{output_dir}/{self.pdf_name_without_ext}.txt",
                 f"{output_dir}/extract_table/",
                 f"{output_dir}/extract_image/",
                 debug=self.debug,
-            ).run()
+            )
+            text = self.pdfToTextApp.run()
         else:
-            text = PdfToText(
+            self.pdfToTextApp = PdfToText(
                 self.pdf_path,
                 debug=self.debug,
-            ).run()
+            )
+            text = self.pdfToTextApp.run()
 
         # 解析文本内容
         self.parseTextApp = ParseText(debug=self.debug)
@@ -67,3 +69,9 @@ class PdfToContentTree:
             )
 
         return self.parseTextApp.get_unit_texts()
+
+    def get_pdf_page_nums(self):
+        if self.pdfToTextApp:
+            return self.pdfToTextApp.get_pdf_page_nums()
+        else:
+            return -1
