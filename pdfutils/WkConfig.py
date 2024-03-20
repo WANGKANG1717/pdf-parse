@@ -30,7 +30,7 @@ REGULAR_RULES_FOR_TITLES: list[list] = [  # 分级匹配标题信息
 ]
 
 """ 用于FormatText """
-MATCH_REDUNDANCY: list | str = [
+MATCH_REDUNDANCY: list = [
     r"(^第[\d]+页 共[\d]+页\n)",
     r"(^目 次\n)",
     r"(^目 录\n)",
