@@ -94,12 +94,20 @@ regular_rules_for_联想2 = RegularRules(
 
 regular_rules_for_八年集上册物理 = RegularRules(
     rule_name="八年集上册物理",
-    match_titles=[],
-    match_redundancy=[],
+    match_titles=[
+        r"(^第[零一二三四五六七八九十]+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$|^走进物理$|^参考文献$|^一般法律告知$|^权利声明$)",
+        r"(^第[零一二三四五六七八九十]+节[. ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$)",
+    ],
+    match_redundancy=[
+        r"(^第[零一二三四五六七八九十]+节[. ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+ [\d]+$)",
+        r"(^[\d]+ 第[零一二三四五六七八九十]+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$)",
+        r"(^\d+ 走进物理$)",
+    ],
 )
 
 REGULAR_RULES: list[RegularRules] = [
     regular_rules_for_商飞,
     regular_rules_for_联想1,
     regular_rules_for_联想2,
+    regular_rules_for_八年集上册物理,
 ]
