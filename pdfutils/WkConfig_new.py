@@ -37,8 +37,22 @@ regular_rules_for_商飞 = RegularRules(
 )
 
 regular_rules_for_联想 = RegularRules(
-    match_titles=[],
-    match_redundancy=[],
+    match_titles=[
+        [r"(^[0-9]+[.]+ [\u4e00-\u9fa50-9、‘’“”《》（）：；？！\\/ ]+$)"],
+        [r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9&/ ]+$)"],  # 2级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)"],  # 3级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)"],  # 4级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)"],  # 5级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 6级标题
+        [r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)"],  # 7级标题
+    ],
+    match_redundancy=[
+        r"(^目[ ]*次\n)",
+        r"(^目[ ]*录\n)",
+        r"(^[\d]+ \|页\n)",
+        r"(^生效日期 [\d]+ 年 [\d]+ 月 [\d]+ 日$)",
+        r"(^联想全球差旅政策$)",
+    ],
 )
 
 regular_rules_for_八年集上册物理 = RegularRules(
@@ -46,4 +60,4 @@ regular_rules_for_八年集上册物理 = RegularRules(
     match_redundancy=[],
 )
 
-REGULAR_RULES: list[RegularRules] = [regular_rules_for_商飞]
+REGULAR_RULES: list[RegularRules] = [regular_rules_for_商飞, regular_rules_for_联想]
