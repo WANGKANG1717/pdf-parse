@@ -16,3 +16,6 @@ upload
 tmp
 output
 *.txt
+.VSCodeCounter
+main*.py
+test
