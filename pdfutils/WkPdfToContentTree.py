@@ -60,7 +60,7 @@ class PdfToContentTree:
     def get_content_tree(self, output_dir=None):
         if output_dir:
             self.parseTextApp.save_content_tree(f"{output_dir}/{self.pdf_name_without_ext}.json")
-        return self.parseTextApp.content_tree
+        return self.parseTextApp.get_content_tree()
 
     def get_unit_texts(self, output_dir=None):
         if output_dir:
