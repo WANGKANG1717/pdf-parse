@@ -156,12 +156,16 @@ class ParseText:
                 self.update_best_vars(rule)
             elif self.tmp_max_level == self.max_level:  # 最大层级相同
                 if self.debug:
-                    log.info(f"best_level_num: {self.best_level_num}")
-                    log.info(f"tmp_level_num: {self.tmp_level_num}")
+                    log.info(
+                        f"best_level_num: {self.best_level_num} rule_name: {self.best_rule.get_rule_name()}"
+                    )
+                    log.info(
+                        f"tmp_level_num: {self.tmp_level_num} rule_name: {rule.get_rule_name()}"
+                    )
 
-                if self.tmp_level_num > self.best_level_num:  # 选择匹配次数多的
+                if len(self.tmp_level_num) > len(self.best_level_num):  # 选择匹配次数多的
                     self.update_best_vars(rule)
-                elif self.tmp_level_num == self.best_level_num:  # 匹配次数相同
+                elif len(self.tmp_level_num) == len(self.best_level_num):  # 匹配次数相同
                     for i in range(min(len(self.tmp_level_num), len(self.best_level_num))):
                         if self.tmp_level_num[i] > self.best_level_num[i]:
                             self.update_best_vars(rule)
