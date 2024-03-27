@@ -80,10 +80,10 @@ class PdfToText:
                 log.info(f"{self.file_name_without_ext}：共{self.page_nums}页")
             text = ""
             for page in pdf.pages:
+                if page.page_number < self.start_page:
+                    continue
                 if self.debug:
                     log.info(f"正在处理第{page.page_number}页")
-                if page.page_number <= self.start_page:
-                    continue
                 self.extract_tables(page)
                 self.extract_images(page)
 
