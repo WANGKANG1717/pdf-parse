@@ -7,6 +7,9 @@
 # @Brief    : 配置文件 用于配置正则表达式匹配标题信息、冗余信息去除等功能。
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
+""" 
+此配置文件已经废弃，请使用WkConfig_new.py
+"""
 
 """ 用于FormatText和ParseText """
 REGULAR_RULES_FOR_TITLES: list[list] = [  # 分级匹配标题信息
