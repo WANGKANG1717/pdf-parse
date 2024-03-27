@@ -9,7 +9,7 @@
 import os
 import re
 from pdfutils.WkLog_new import log
-from pdfutils.WkConfig import REGULAR_RULES_FOR_TITLES, MATCH_REDUNDANCY, PARAGRAPH_END_FLAG
+from pdfutils.WkConfig_new import REGULAR_RULES
 
 
 # todo: 使用大模型进行文本格式化
@@ -31,8 +31,6 @@ class FormatText:
         if path:
             with open(path, "r") as f:
                 text = f.read()
-        text = self.remove_blank(text)
-        text = self.remove_redundancy(text)
         text = self.remove_blank(text)
         text = self.remove_redundancy(text)
         text = self.remove_catalog(text)
@@ -57,13 +55,15 @@ class FormatText:
         return: 清除冗余信息后的文本
         """
         # 去除冗余信息
-        for match_redundancy in MATCH_REDUNDANCY:
-            if self.debug:
-                log.info(f"match_redundancy: {match_redundancy}")
-                tmp = re.findall(match_redundancy, text, re.M)
-                if tmp:
-                    log.info(f"{tmp}")
-            text = re.sub(match_redundancy, "", text, flags=re.M)
+        for item in REGULAR_RULES:
+            MATCH_REDUNDANCY = item.get_match_redundancy()
+            for match_redundancy in MATCH_REDUNDANCY:
+                if self.debug:
+                    log.info(f"match_redundancy: {match_redundancy}")
+                    tmp = re.findall(match_redundancy, text, re.M)
+                    if tmp:
+                        log.info(f"{tmp}")
+                text = re.sub(match_redundancy, "", text, flags=re.M)
         return text
 
     def remove_catalog(self, text):
@@ -78,42 +78,42 @@ class FormatText:
         text = re.sub(r".*\.{25}.*\r?\n", "", text, flags=re.M)  # 去除目录信息
         return text
 
-    def restore_paragraph(self, text):
-        lines = text.split("\n")
-        new_lines = []
-        new_line = ""
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            if self.judge_title(line):  # 标题行
-                if new_line:
-                    new_lines.append(new_line)
-                new_line = ""
-                new_lines.append(line)
-            elif line[-1] in PARAGRAPH_END_FLAG:  # 句子结束
-                new_line += line
-                new_lines.append(new_line)
-                new_line = ""
-            else:  # 句子中间
-                new_line += line
-        if new_line:
-            new_lines.append(new_line)
+    # def restore_paragraph(self, text):
+    #     lines = text.split("\n")
+    #     new_lines = []
+    #     new_line = ""
+    #     for line in lines:
+    #         line = line.strip()
+    #         if not line:
+    #             continue
+    #         if self.judge_title(line):  # 标题行
+    #             if new_line:
+    #                 new_lines.append(new_line)
+    #             new_line = ""
+    #             new_lines.append(line)
+    #         elif line[-1] in PARAGRAPH_END_FLAG:  # 句子结束
+    #             new_line += line
+    #             new_lines.append(new_line)
+    #             new_line = ""
+    #         else:  # 句子中间
+    #             new_line += line
+    #     if new_line:
+    #         new_lines.append(new_line)
 
-        return "\n".join(new_lines)
+    #     return "\n".join(new_lines)
 
-    def judge_title(self, line):
-        """
-        :param line: 文本行
-        :return: 判断是否为标题行
-        """
-        for regular_rules in REGULAR_RULES_FOR_TITLES:
-            for rule in regular_rules:
-                if re.search(rule, line):
-                    if self.debug:
-                        log.info(f"title: {line}")
-                    return True
-        return False
+    # def judge_title(self, line):
+    #     """
+    #     :param line: 文本行
+    #     :return: 判断是否为标题行
+    #     """
+    #     for regular_rules in REGULAR_RULES_FOR_TITLES:
+    #         for rule in regular_rules:
+    #             if re.search(rule, line):
+    #                 if self.debug:
+    #                     log.info(f"title: {line}")
+    #                 return True
+    #     return False
 
     def save_text(self, text, path):
         """

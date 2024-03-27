@@ -12,12 +12,13 @@ import sys
 
 from pdfutils.WkLog_new import log
 from pdfutils.WkFormatText import FormatText
-from pdfutils.WkConfig import REGULAR_RULES_FOR_TITLES
+from pdfutils.WkConfig_new import REGULAR_RULES
 
 log.time_format = "%Y-%m-%d %H:%M:%S"
 
 
 class ParseText:
+    REGULAR_RULES_FOR_TITLES = []  # 根据REGULAR_RULES中的规则对象进行变化
     NUM_MAP = {
         "零": 0,
         "一": 1,
@@ -46,7 +47,10 @@ class ParseText:
         self.path = None
         self.file_name = None
         self.file_name_without_ext = None
-        self.content_tree = {}  # 使用字典构建的树结构
+        self.max_level = -1  # 最大层级 层级越高，代表匹配效果越好
+        self.tmp_max_level = -1  # 临时最优层级
+        self.best_content_tree = {}  # 最佳匹配的树结构
+        self.tmp_content_tree = {}  # 使用字典构建的树结构
         self.unit_texts = None  # 单元文本列表
 
         self.fromat_text = FormatText(debug=debug)
@@ -88,7 +92,7 @@ class ParseText:
         self.get_unit_texts_from_content_tree()
 
     def get_content_tree(self):
-        return self.content_tree
+        return self.best_content_tree
 
     def get_unit_texts(self):
         return self.unit_texts
@@ -96,7 +100,7 @@ class ParseText:
     def save_content_tree(self, path):
         self.verify_or_make_dir(path)
         json.dump(
-            self.content_tree,
+            self.best_content_tree,
             open(path, "w", encoding="utf-8"),
             ensure_ascii=False,
         )
@@ -128,13 +132,20 @@ class ParseText:
                 encoding="utf-8",
             ) as f:
                 f.write(self.text)
+        # todo 设计算法寻找最优规则
+        for rule in REGULAR_RULES:
+            self.REGULAR_RULES_FOR_TITLES = rule.get_match_titles()
+            self.tmp_content_tree = {
+                self.file_name_without_ext: self.parse_text_recursion(
+                    self.text, self.file_name_without_ext, 1
+                )
+            }
+            if self.tmp_max_level > self.max_level:
+                self.max_level = self.tmp_max_level
+                self.best_content_tree = self.tmp_content_tree
+            self.tmp_max_level = -1
 
-        self.content_tree = {
-            self.file_name_without_ext: self.parse_text_recursion(
-                self.text, self.file_name_without_ext, 1
-            )
-        }
-        # self.content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
+        # self.tmp_content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
 
     def get_match_titles_of_level_n(self, text, n):
         max_len = 0
@@ -143,7 +154,7 @@ class ParseText:
 
         # todo 完善选择最佳正则机制
         # 这里是通过检验匹配到的正则数量长短来进行盘点应该用什么正则去匹配
-        for match_rule in REGULAR_RULES_FOR_TITLES[n - 1]:
+        for match_rule in self.REGULAR_RULES_FOR_TITLES[n - 1]:
             titles = re.findall(match_rule, text, re.M)
             titles_text = "\n".join(titles)
             if re.findall("(^第[零一二三四五六七八九十]+章)", titles_text, re.M):
@@ -205,7 +216,10 @@ class ParseText:
         if not sub_titles:  # 说明没有找到标题，直接返回内容
             # todo 这里是递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
             # 需要一个文本格式化模块
-            return re.sub("\n[\n ]*", "", text, flags=re.M)
+            # return re.sub("\n[\n ]*", "", text, flags=re.M)
+            if level > self.tmp_max_level:
+                self.tmp_max_level = level
+            return text
 
         if self.debug:
             log.info(f"level{level} - {cur_title}: {sub_titles}")
@@ -283,7 +297,7 @@ class ParseText:
         :param split_char:分割符
         """
         self.unit_texts = self._get_unit_texts_from_content_tree(
-            self.content_tree, max_content_length, alignment_strategy, split_char
+            self.best_content_tree, max_content_length, alignment_strategy, split_char
         )
 
     def _get_unit_texts_from_content_tree(
