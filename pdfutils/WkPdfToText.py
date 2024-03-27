@@ -37,6 +37,7 @@ class PdfToText:
     def __init__(
         self,
         file_path,
+        start_page=0,
         table_debugger_dir=None,
         image_debugger_dir=None,
         debug=False,
@@ -44,11 +45,13 @@ class PdfToText:
         """
         pdf转txt类
         :param file_path:需要提取的pdf根目录
+        :param start_page:开始页码
         :param table_debugger_path:表格debugger目录
         :param image_debugger_path:图片debugger目录
         :param debug:是否开启debug模式
         """
         self.file_path: str = file_path
+        self.start_page: int = start_page
         self.table_debugger_dir: str = table_debugger_dir
         self.image_debugger_dir: str = image_debugger_dir
         self.debug = debug
@@ -77,7 +80,9 @@ class PdfToText:
                 log.info(f"{self.file_name_without_ext}：共{self.page_nums}页")
             text = ""
             for page in pdf.pages:
-                if page.page_number == 1:
+                if self.debug:
+                    log.info(f"正在处理第{page.page_number}页")
+                if page.page_number <= self.start_page:
                     continue
                 self.extract_tables(page)
                 self.extract_images(page)
