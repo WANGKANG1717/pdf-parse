@@ -21,8 +21,11 @@ from pdfutils.WkRegularRules import RegularRules
 
 
 """ 正则规则 """
+# @Date  : 2024-03-27 16:55:35
+# @Author: WANGKANG
+# @Brief : 商飞正则规则
 regular_rules_for_商飞 = RegularRules(
-    rule_name="商飞",
+    rule_name="商飞正则规则",
     match_titles=[
         r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/]+$|^前 言$)",  # 1级标题
         r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9]+$)",  # 2级标题
@@ -37,8 +40,11 @@ regular_rules_for_商飞 = RegularRules(
     ],
 )
 
+# @Date  : 2024-03-27 16:55:44
+# @Author: WANGKANG
+# @Brief : 联想正则规则1
 regular_rules_for_联想1 = RegularRules(
-    rule_name="联想1",
+    rule_name="联想正则规则1",
     match_titles=[
         r"(^[0-9]+[.]+ [\u4e00-\u9fa50-9、‘’“”《》（）：；？！\\/ ]+$)",
         r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9&/ ]+$)",  # 2级标题
@@ -60,10 +66,13 @@ regular_rules_for_联想1 = RegularRules(
     ],
 )
 
+# @Date  : 2024-03-27 16:55:53
+# @Author: WANGKANG
+# @Brief : 联想正则规则2
 regular_rules_for_联想2 = RegularRules(
-    rule_name="联想2",
+    rule_name="联想正则规则2",
     match_titles=[
-        r"(^[0-9]+[.]+ [\u4e00-\u9fa50-9、‘’“”《》（）：；？！\\/ ]+$)",
+        r"(^第[零一二三四五六七八九十]+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$|^参考文献$|^一般法律告知$|^权利声明$)",
         r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9&/ ]+$)",  # 2级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
@@ -89,4 +98,8 @@ regular_rules_for_八年集上册物理 = RegularRules(
     match_redundancy=[],
 )
 
-REGULAR_RULES: list[RegularRules] = [regular_rules_for_商飞, regular_rules_for_联想1]
+REGULAR_RULES: list[RegularRules] = [
+    regular_rules_for_商飞,
+    regular_rules_for_联想1,
+    regular_rules_for_联想2,
+]
