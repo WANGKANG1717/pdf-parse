@@ -34,6 +34,7 @@ class FormatText:
         text = self.remove_blank(text)
         text = self.remove_redundancy(text)
         text = self.remove_catalog(text)
+        text = self.remove_blank(text)
         # text = self.restore_paragraph(text)
         return text
 
