@@ -73,10 +73,10 @@ class FormatText:
         :return: 清除目录信息后的文本
         """
         if self.debug:
-            tmp = re.findall(r".*\.{25}.*\r?\n", text, re.M)
+            tmp = re.findall(r".*\.{19}.*\r?\n", text, re.M)
             log.info(f"{str(tmp)}")
 
-        text = re.sub(r".*\.{25}.*\r?\n", "", text, flags=re.M)  # 去除目录信息
+        text = re.sub(r".*\.{19}.*\r?\n", "", text, flags=re.M)  # 去除目录信息
         return text
 
     # def restore_paragraph(self, text):
