@@ -36,7 +36,7 @@ class FormatText:
         text = self.remove_blank(text)
         text = self.remove_redundancy(text)
         text = self.remove_catalog(text)
-        text = self.restore_paragraph(text)
+        # text = self.restore_paragraph(text)
         return text
 
     def remove_blank(self, text):
@@ -59,6 +59,7 @@ class FormatText:
         # 去除冗余信息
         for match_redundancy in MATCH_REDUNDANCY:
             if self.debug:
+                log.info(f"match_redundancy: {match_redundancy}")
                 tmp = re.findall(match_redundancy, text, re.M)
                 if tmp:
                     log.info(f"{tmp}")
