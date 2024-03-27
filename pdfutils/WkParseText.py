@@ -48,9 +48,14 @@ class ParseText:
         self.file_name = None
         self.file_name_without_ext = None
 
+        # @Date   : 2024-03-27 17:13:57
+        # @Author : WANGKANG
+        # @Brief  : 下面是最优正则算法的关键变量
         self.max_level = -1  # 最大层级 层级越高，代表匹配效果越好
-        self.best_rule = None  # 最佳匹配规则
         self.tmp_max_level = -1  # 临时最优层级
+        self.best_rule = None  # 最佳匹配规则
+        self.best_level_num = []  # 每一层级，正则匹配到的数量
+        self.tmp_level_num = []  # 临时层级，正则匹配到的数量
         self.best_content_tree = {}  # 最佳匹配的树结构
         self.tmp_content_tree = {}  # 使用字典构建的树结构
 
@@ -135,7 +140,9 @@ class ParseText:
                 encoding="utf-8",
             ) as f:
                 f.write(self.text)
+
         # todo 设计算法寻找最优规则
+        self.reset_tmp_vars()
         for rule in REGULAR_RULES:
             self.REGULAR_RULES_FOR_TITLES = rule.get_match_titles()
             if self.debug:
@@ -146,10 +153,21 @@ class ParseText:
                 )
             }
             if self.tmp_max_level > self.max_level:
-                self.max_level = self.tmp_max_level
-                self.best_rule = rule
-                self.best_content_tree = self.tmp_content_tree
-            self.tmp_max_level = -1
+                self.update_best_vars(rule)
+            elif self.tmp_max_level == self.max_level:  # 最大层级相同
+                log.info(f"best_level_num: {self.best_level_num}")
+                log.info(f"tmp_level_num: {self.tmp_level_num}")
+
+                if self.tmp_level_num > self.best_level_num:  # 选择匹配次数多的
+                    self.update_best_vars(rule)
+                elif self.tmp_level_num == self.best_level_num:  # 匹配次数相同
+                    for i in range(min(len(self.tmp_level_num), len(self.best_level_num))):
+                        if self.tmp_level_num[i] > self.best_level_num[i]:
+                            self.update_best_vars(rule)
+                            break
+
+            # 重置临时变量
+            self.reset_tmp_vars()
 
         if self.debug:
             log.info("=========================================================")
@@ -158,12 +176,27 @@ class ParseText:
             log.info("=========================================================")
         # self.tmp_content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
 
+    def reset_tmp_vars(self):
+        self.tmp_max_level = -1
+        self.tmp_level_num = []
+        self.tmp_content_tree = {}
+
+    def update_best_vars(self, rule):
+        self.max_level = self.tmp_max_level
+        self.best_rule = rule
+        self.best_content_tree = self.tmp_content_tree
+        self.best_level_num = self.tmp_level_num
+
     def get_match_titles_of_level_n(self, text, n):
         # todo 完善选择最佳正则机制
+        if n > len(self.REGULAR_RULES_FOR_TITLES):  # 超出最大层级
+            return []
+
         match_rule = self.REGULAR_RULES_FOR_TITLES[n - 1]
         titles = re.findall(match_rule, text, re.M)
 
         if titles:
+            self.tmp_level_num.append(len(titles))
             if self.debug:
                 log.info(f"match_rule: {match_rule}")
                 log.info(f"not filtered titles of level {n}: {titles}")
