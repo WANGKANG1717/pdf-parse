@@ -47,10 +47,13 @@ class ParseText:
         self.path = None
         self.file_name = None
         self.file_name_without_ext = None
+
         self.max_level = -1  # 最大层级 层级越高，代表匹配效果越好
+        self.best_rule = None  # 最佳匹配规则
         self.tmp_max_level = -1  # 临时最优层级
         self.best_content_tree = {}  # 最佳匹配的树结构
         self.tmp_content_tree = {}  # 使用字典构建的树结构
+
         self.unit_texts = None  # 单元文本列表
 
         self.fromat_text = FormatText(debug=debug)
@@ -135,6 +138,8 @@ class ParseText:
         # todo 设计算法寻找最优规则
         for rule in REGULAR_RULES:
             self.REGULAR_RULES_FOR_TITLES = rule.get_match_titles()
+            if self.debug:
+                log.info(f"match_rule_name: {rule.get_rule_name()}")
             self.tmp_content_tree = {
                 self.file_name_without_ext: self.parse_text_recursion(
                     self.text, self.file_name_without_ext, 1
@@ -142,45 +147,31 @@ class ParseText:
             }
             if self.tmp_max_level > self.max_level:
                 self.max_level = self.tmp_max_level
+                self.best_rule = rule
                 self.best_content_tree = self.tmp_content_tree
             self.tmp_max_level = -1
 
+        if self.debug:
+            log.info("=========================================================")
+            log.info(f"best_rule_name: {self.best_rule.get_rule_name()}")
+            log.info(f"max_level: {self.max_level}")
+            log.info("=========================================================")
         # self.tmp_content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
 
     def get_match_titles_of_level_n(self, text, n):
-        max_len = 0
-        res_titles = []
-        best_rule = ""
-
         # todo 完善选择最佳正则机制
-        # 这里是通过检验匹配到的正则数量长短来进行盘点应该用什么正则去匹配
-        for match_rule in self.REGULAR_RULES_FOR_TITLES[n - 1]:
-            titles = re.findall(match_rule, text, re.M)
-            titles_text = "\n".join(titles)
-            if re.findall("(^第[零一二三四五六七八九十]+章)", titles_text, re.M):
-                max_len = len(titles)
-                res_titles = titles
-                rule = match_rule
-                break
-            elif re.findall("(^第[零一二三四五六七八九十]+节)", titles_text, re.M):
-                max_len = len(titles)
-                res_titles = titles
-                rule = match_rule
-                break
-            elif len(titles) > max_len or not res_titles:
-                max_len = len(titles)
-                res_titles = titles
-                rule = match_rule
+        match_rule = self.REGULAR_RULES_FOR_TITLES[n - 1]
+        titles = re.findall(match_rule, text, re.M)
 
-        if res_titles:
+        if titles:
             if self.debug:
-                log.info(f"match_rule: {best_rule}")
-                log.info(f"not filtered titles of level {n}: {res_titles}")
-            res_titles = self.filter_titles(res_titles)  # 过滤掉不符合要求的标题
+                log.info(f"match_rule: {match_rule}")
+                log.info(f"not filtered titles of level {n}: {titles}")
+            titles = self.filter_titles(titles)  # 过滤掉不符合要求的标题
             if self.debug:
-                log.info(f"filtered titles of level {n}: {res_titles}")
+                log.info(f"filtered titles of level {n}: {titles}")
 
-        return res_titles
+        return titles
 
     def filter_titles(self, titles):  # todo 有待完善
         """
