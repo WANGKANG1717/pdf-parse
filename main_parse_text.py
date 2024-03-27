@@ -108,8 +108,12 @@ def run_in_file():
     # content_tree_path = "./pdf/教科书/八年级上册物理.json"
     # file_path = "./pdf/教科书/语文六年级上册.txt"
     # content_tree_path = "./pdf/教科书/语文六年级上册.json"
-    file_path = "./pdf/教科书/六年级道德与政治.txt"
-    content_tree_path = "./pdf/教科书/六年级道德与政治.json"
+    # file_path = "./pdf/教科书/六年级道德与政治.txt"
+    # content_tree_path = "./pdf/教科书/六年级道德与政治.json"
+    # file_path = "./output.txt"
+    # content_tree_path = "./pdf/教科书/电子教材-工程优化方法-正文.json"
+    file_path = "./pdf_out/教科书/八年级上册物理.txt"
+    content_tree_path = "./pdf_out/教科书/out.json"
     app = ParseText(debug=True)
     app.run(path=file_path)
     app.save_content_tree(content_tree_path)
