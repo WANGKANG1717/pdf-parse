@@ -22,9 +22,11 @@ from pdfutils.WkRegularRules import RegularRules
 """ 
 HOST: 图片服务器地址
 PORT: 图片服务器端口
+PATH: 图片服务器的API路径
 """
 HOST = "http://127.0.0.1"
 PORT = 7894
+PATH = "/api/v2/image_get"  # 前面需要加/ 后面不要加/
 
 """ 正则规则 """
 # @Date  : 2024-03-27 16:55:35
