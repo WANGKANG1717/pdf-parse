@@ -19,3 +19,8 @@ output
 .VSCodeCounter
 main*.py
 test
+*.png
+*.jpg
+*.jpeg
+*.gif
+test*.py

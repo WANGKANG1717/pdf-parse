@@ -9,13 +9,30 @@
 
 
 import os
-from pdf2image import convert_from_path
+from pdf2image import convert_from_path, convert_from_bytes
 from PIL import ImageDraw
 
 
 class PdfToImage:
-    def __init__(self, pdf_path: str, size: tuple[int, int] = None) -> None:
+    def __init__(
+        self,
+        pdf_path: str,
+        pdf_bytes: bytes = None,
+        first_page: int = None,
+        last_page: int = None,
+        size: tuple[int, int] = None,
+    ) -> None:
+        """
+        :param pdf_path: pdf文件路径
+        :param pdf_bytes: pdf文件字节流 (优先级高于pdf_path)
+        :param first_page: 开始页码(包含，从1开始)
+        :param last_page: 结束页码(包含，从1开始)
+        :param size: 图片大小
+        """
         self.pdf_path = pdf_path
+        self.pdf_bytes = pdf_bytes
+        self.first_page = first_page
+        self.last_page = last_page
         self.size = size
         self.images = None
         self.total = None
@@ -28,8 +45,24 @@ class PdfToImage:
         self.pdf2image()
 
     def pdf2image(self):
-        self.images = convert_from_path(pdf_path=self.pdf_path, size=self.size)
-        self.total = len(self.images)
+        if self.pdf_path:
+            self.images = convert_from_path(
+                pdf_path=self.pdf_path,
+                first_page=self.first_page,
+                last_page=self.last_page,
+                size=self.size,
+            )
+            self.total = len(self.images)
+        elif self.pdf_bytes:
+            self.images = convert_from_bytes(
+                pdf_bytes=self.pdf_bytes,
+                first_page=self.first_page,
+                last_page=self.last_page,
+                size=self.size,
+            )
+            self.total = len(self.images)
+        else:
+            raise Exception("pdf_path and pdf_bytes are both empty!")
 
     def get_draw(self, page_number: int):
         if self.current_draw_page == page_number:
@@ -49,7 +82,9 @@ class PdfToImage:
 
         self.images[page_number - 1].save(out_path)
 
-    def draw_rectangle(self, page_number: int, xy: tuple[float, float, float, float], line_color="red"):
+    def draw_rectangle(
+        self, page_number: int, xy: tuple[float, float, float, float], line_color="red"
+    ):
         draw = self.get_draw(page_number)
         draw.rectangle(xy, fill=None, outline=line_color)
 
@@ -57,7 +92,14 @@ class PdfToImage:
         draw = self.get_draw(page_number)
         draw.line(xy=xy, fill=line_color)
 
-    def draw_arc(self, page_number: int, xy: tuple[float, float, float, float], start: int, end: int, line_color="red"):
+    def draw_arc(
+        self,
+        page_number: int,
+        xy: tuple[float, float, float, float],
+        start: int,
+        end: int,
+        line_color="red",
+    ):
         draw = self.get_draw(page_number)
         draw.arc(xy, start=start, end=end, fill=line_color)
 
