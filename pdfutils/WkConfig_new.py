@@ -19,6 +19,12 @@
 
 from pdfutils.WkRegularRules import RegularRules
 
+""" 
+HOST: 图片服务器地址
+PORT: 图片服务器端口
+"""
+HOST = "http://127.0.0.1"
+PORT = 7894
 
 """ 正则规则 """
 # @Date  : 2024-03-27 16:55:35
@@ -38,6 +44,11 @@ regular_rules_for_商飞 = RegularRules(
     match_redundancy=[
         r"(^第[\d]+页 共[\d]+页\n)",
     ],
+    match_image_names=[
+        # r"(^图\d+ .+$)",
+        r"(图\d+ .+)"  # 注意这里不要加^和$ 否则会出现找不到图片名称的问题
+    ],
+    image_name_pos="bottom",
 )
 
 # @Date  : 2024-03-27 16:55:44
