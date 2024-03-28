@@ -206,7 +206,8 @@ class PdfToText:
                 image_ids.append(image_id)
                 self.save_img_file(
                     crop_page.to_image(),
-                    f"{self.file_name_without_ext}_extract_images_{page.page_number}_{image_id}.png",
+                    # f"{self.file_name_without_ext}_extract_images_{page.page_number}_{image_id}.png",
+                    f"{image_id}.png",
                 )
 
             if self.debug:
