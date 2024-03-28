@@ -19,6 +19,7 @@ rules = RegularRules(match_titles, match_redundancy)
 
 对于match_titles[0]中的每一个元素，如果可以匹配到某个元素，则认为该元素为当前级数标题
 """
+from pdfutils.WkLog_new import log
 
 
 class RegularRules:
@@ -28,11 +29,27 @@ class RegularRules:
     match_titles: list[str] = []
     # 冗余信息去除 包含页头、页尾等信息
     match_redundancy: list[str] = []
+    # 匹配图片信息（图片名字）
+    match_image_names: list[str] = []
+    image_name_pos = "auto"  # 图片名字位置，默认在图片下方 bottom/top/auto
 
-    def __init__(self, rule_name: str, match_titles: list[str], match_redundancy: list[str]):
+    def __init__(
+        self,
+        rule_name: str,
+        match_titles: list[str],
+        match_redundancy: list[str],
+        match_image_names: list[str] = [],
+        image_name_pos="auto",
+    ):
         self.rule_name = rule_name
         self.match_titles = match_titles
         self.match_redundancy = match_redundancy
+        self.match_image_names = match_image_names
+        self.image_name_pos = image_name_pos
+
+        if self.image_name_pos not in ["bottom", "top", "auto"]:
+            log.warning(f"image_name_pos should be bottom/top/auto, but got {self.image_name_pos}")
+            self.image_name_pos = "auto"
 
     def get_rule_name(self):
         return self.rule_name
@@ -42,3 +59,9 @@ class RegularRules:
 
     def get_match_redundancy(self):
         return self.match_redundancy
+
+    def get_match_image_names(self):
+        return self.match_image_names
+
+    def get_image_name_pos(self):
+        return self.image_name_pos
