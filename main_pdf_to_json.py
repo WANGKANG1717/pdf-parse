@@ -10,8 +10,8 @@
 from pdfutils.WkPdfToContentTree import PdfToContentTree
 
 if __name__ == "__main__":
-    app = PdfToContentTree(pdf_path="./pdf/教科书/八年级上册物理.pdf", debug=False)
-    app.run()
+    app = PdfToContentTree(pdf_path="./pdf/商飞/结构机加件设计要求.pdf", debug=False)
+    app.run("./output")
     content = app.get_content_tree(output_dir="./output")
     unit_texts = app.get_unit_texts(output_dir="./output")
 

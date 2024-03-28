@@ -25,18 +25,12 @@ def run_in_dir():
 
 def run_in_file():
     app = PdfToText(
-        "./pdf/教科书/八年级上册物理.pdf",
+        "./pdf/商飞/结构机加件设计要求.pdf",
         # "./pdf/教科书/六年级道德与政治/extract_table/",
-        # "./pdf/教科书/六年级道德与政治/extract_image/",
+        extract_image_dir="./pdf_out/商飞/结构机加件设计要求/extract_image/",
         debug=True,
     )
-    app.run(out_text_path="./pdf_out/教科书/八年级上册物理.txt")
-    # app = PdfToText(
-    #     "./pdf/教科书/八年级上册物理.pdf",
-    #     "./pdf/教科书/八年级上册物理/extract_table/",
-    #     "./pdf/教科书/八年级上册物理/extract_image/",
-    # )
-    # app.run(out_text_path="./pdf/教科书/八年级上册物理.txt")
+    app.run(out_text_path="./pdf_out/商飞/结构机加件设计要求.txt")
 
 
 if __name__ == "__main__":
