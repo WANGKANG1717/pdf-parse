@@ -39,16 +39,16 @@ class PdfToContentTree:
         if output_dir:
             self.verify_or_make_dir(output_dir)
             self.pdfToTextApp = PdfToText(
-                self.pdf_path,
-                f"{output_dir}/{self.pdf_name_without_ext}.txt",
-                f"{output_dir}/extract_table/",
-                f"{output_dir}/extract_image/",
+                file_path=self.pdf_path,
+                start_page=1,
+                extract_table_dir=f"{output_dir}/extract_table/",
+                extract_image_dir=f"{output_dir}/extract_image/",
                 debug=self.debug,
             )
             text = self.pdfToTextApp.run()
         else:
             self.pdfToTextApp = PdfToText(
-                self.pdf_path,
+                file_path=self.pdf_path,
                 debug=self.debug,
             )
             text = self.pdfToTextApp.run()
