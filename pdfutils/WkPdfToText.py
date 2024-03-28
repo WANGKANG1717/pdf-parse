@@ -302,7 +302,10 @@ class PdfToText:
         raw_image_names, best_rule = self.get_image_names_from_page(page)
         name_image_dict = {}
 
-        if self.debug:
+        if not best_rule or not raw_image_names:
+            return {}
+
+        if self.debug and raw_image_names:
             img = page.to_image()
             for name in raw_image_names:
                 img.draw_rects([(name["x0"], name["top"], name["x1"], name["bottom"])])
@@ -440,7 +443,7 @@ class PdfToText:
         :return: 图片名称列表
         """
         if not page:
-            return []
+            return [], None
 
         best_rule = None  # 最佳匹配对象
         best_match_rule = None  # 最佳匹配规则
@@ -459,7 +462,7 @@ class PdfToText:
         if not image_names:
             if self.debug:
                 log.info(f"未找到图片名称")
-            return []
+            return [], None
 
         if self.debug:
             log.info(
