@@ -1,26 +1,26 @@
+# -*- coding: utf-8 -*-
+# @Date     : 2024-03-29 09:18:06
+# @Author   : WANGKANG
+# @Blog     :
+# @Email    : 1686617586@qq.com
+# @Filepath : pdfutils\WkApi.py
+# @Brief    : 用于请求GPT_Spider的API接口
+# Copyright 2024 WANGKANG, All Rights Reserved.
+
 import requests
 import json
-import re
 
-def format_text(text):
-    headers = {
-        "authority": "chat.jarvis73.com",
-        "accept": "application/json",
-        "accept-language": "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6",
-        "content-type": "application/json",
-        "origin": "https://chat.jarvis73.com",
-        "referer": "https://chat.jarvis73.com/245485",
-        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0",
-    }
-    cookies = {
-        "auth": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzA2NTA0NjQ1LCJpYXQiOjE3MDYwNzI2NDUsImp0aSI6ImRkYzE2YTEwMmRiYjQwZmM5ZDljOTFjMTk3ZDg3ZDRkIiwidXNlcl9pZCI6NDgzNX0.HwLbl8BL8C9wulzY5WdrgGUOyLrbl0drG2WCcUm9-M4"
-    }
-    url = "https://chat.jarvis73.com/api/conversation/"
+URL = "http://101.35.169.211:4399/gpt_spider"
+
+
+def send_msg(msg: str, name="gpt-3.5-turbo", temperature=0.7, top_p=0.8) -> str:
+    """
+    请求gpt Api接口，获取回复内容
+    :param msg: 消息内容
+    :return: 回复内容
+    """
     data = {
-        # "name": "gpt-3.5-turbo", # 可以用
-        "name": "gpt-3.5-turbo-16k",  # 可以用
-        # "name": "gpt-4", # 用不了
-        # "name": "gpt-4-turbo", # 用不了
+        "name": name,
         "frequency_penalty": 0,
         "presence_penalty": 0,
         "total_tokens": 4096,
@@ -28,26 +28,26 @@ def format_text(text):
         "temperature": 0.7,
         "top_p": 0.8,
         "openaiApiKey": None,
-        "message": text,  # 输入的文本
+        "message": msg,
         "maskTitle": "新的角色扮演",
         "maskAvatar": "😀",
         "fewShotMask": [],
-        "conversationId": "245422",
+        "conversationId": None,
         "frugalMode": False,
     }
-    data = json.dumps(data, separators=(",", ":"))
-    response = requests.post(
-        url,
-        headers=headers,
-        cookies=cookies,
-        data=data,
-    )
+    headers = {
+        "Content-Type": "application/json",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 Edg/122.0.0.0",
+    }
 
-    if response.status_code == 200:
-        char_list: list[str] = re.findall(r'{"content": "(.*?)"}', response.text)
-        text = "".join(char_list)
-        # print(text.encode("utf-8").decode("unicode_escape"))
-        return text.encode("utf-8").decode("unicode_escape")
-    else:
-        # 如果API调用失败，可以选择回退到原始方法或返回错误信息
-        return 400
+    data_ = {"data": json.dumps(data)}
+    print(json.dumps(data_))
+    res = requests.post(url=URL, headers=headers, data=json.dumps(data_))
+    if res.status_code != 200:
+        return "请求失败"
+    return res.text
+
+
+if __name__ == "__main__":
+    resp = send_msg("你是谁？")
+    print(resp)
