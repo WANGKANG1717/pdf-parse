@@ -118,9 +118,25 @@ regular_rules_for_八年集上册物理 = RegularRules(
     ],
 )
 
+regular_rules_for_数据库系统概论 = RegularRules(
+    rule_name="数据库系统概论",
+    match_titles=[
+        r"(^第\d+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$)",
+        r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9]+$)",  # 2级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
+    ],
+    match_redundancy=[
+        r"(^\d+ 第\d+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$)",
+        r"(^.+…………………………………….+\d$)",
+    ],
+)
+
+
 REGULAR_RULES: list[RegularRules] = [
     regular_rules_for_商飞,
     regular_rules_for_联想1,
     regular_rules_for_联想2,
     regular_rules_for_八年集上册物理,
+    regular_rules_for_数据库系统概论,
 ]
