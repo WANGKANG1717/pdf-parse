@@ -11,9 +11,12 @@ import requests
 import json
 
 URL = "http://101.35.169.211:4399/gpt_spider"
+# URL = "http://127.0.0.1:4399/gpt_spider"
 
 
-def send_msg(msg: str, name="gpt-3.5-turbo", temperature=0.7, top_p=0.8) -> str:
+def send_msg(
+    msg: str, name="gpt-3.5-turbo", conversationId=None, temperature=0.7, top_p=0.8
+) -> dict:
     """
     请求gpt Api接口，获取回复内容
     :param msg: 消息内容
@@ -32,7 +35,7 @@ def send_msg(msg: str, name="gpt-3.5-turbo", temperature=0.7, top_p=0.8) -> str:
         "maskTitle": "新的角色扮演",
         "maskAvatar": "😀",
         "fewShotMask": [],
-        "conversationId": None,
+        "conversationId": conversationId,
         "frugalMode": False,
     }
     headers = {
@@ -41,13 +44,16 @@ def send_msg(msg: str, name="gpt-3.5-turbo", temperature=0.7, top_p=0.8) -> str:
     }
 
     data_ = {"data": json.dumps(data)}
-    print(json.dumps(data_))
+    # print(json.dumps(data_))
     res = requests.post(url=URL, headers=headers, data=json.dumps(data_))
     if res.status_code != 200:
         return "请求失败"
-    return res.text
+    return res.json()
 
 
 if __name__ == "__main__":
-    resp = send_msg("你是谁？")
+    msg = """
+    你是谁？
+    """
+    resp = send_msg(msg)
     print(resp)
