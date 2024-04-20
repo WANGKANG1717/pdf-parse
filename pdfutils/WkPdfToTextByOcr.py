@@ -11,6 +11,7 @@ from pdfutils.WkPdfToImage import PdfToImage
 from cnocr import CnOcr
 import os
 from pdfutils.WkLog_new import log
+import time
 
 ocr = CnOcr()
 
@@ -48,28 +49,53 @@ class PdfToTextByOcr:
         将pdf文件转为图片
         """
         pdf_image_list = []
+        if self.dubug:
+            log.info("开始转换pdf为图片...")
+            start_time = time.time()
+
         pdfToImage = PdfToImage(self.pdf_path)  # 实例化PdfToImage类
+
+        if self.dubug:
+            end_time = time.time()
+            log.info(f"转化成功！ 耗时：{end_time - start_time:.2f}")
+
         for i in range(1, pdfToImage.total + 1):
-            path = os.path.join(self.tmp_images_dir, self.file_name_without_ext + "_" + str(i) + ".png")
+            path = os.path.join(
+                self.tmp_images_dir, self.file_name_without_ext + "_" + str(i) + ".png"
+            )
             pdf_image_list.append(path)
 
+            if self.dubug:
+                log.info(f"正在保存第{i}张图片...")
             # 保存图片
             pdfToImage.save(i, path)
-        log.info("pdf转图片成功！")
+
+        if self.dubug:
+            log.info("pdf转图片成功！")
+
         return pdf_image_list
 
     def imageToText(self, pdf_image_list):
         """
         图片转为文本
         """
+        if self.dubug:
+            log.info("开始图片转文本...")
+            start_time = time.time()
 
         text = ""
-        for path in pdf_image_list:
+        for idx, path in enumerate(pdf_image_list):
+            if self.debug:
+                log.info("正在处理第{}张图片...".format(idx + 1))
+
             out = ocr.ocr(path)
             for line in out:
                 text += line["text"] + "\n"
 
-        log.info("图片转文本成功！")
+        if self.dubug:
+            end_time = time.time()
+            log.info(f"图片转文本成功！ 耗时：{end_time - start_time:.2f}")
+
         return text
 
     def run(self, text_save_path=None):
