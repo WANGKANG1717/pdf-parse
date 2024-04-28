@@ -16,7 +16,7 @@ import re
 import uuid
 
 from pdfutils.WkLog_new import log
-from pdfutils.WkConfig_new import REGULAR_RULES, HOST, PORT, PATH
+from pdfutils.WkConfig_new import REGULAR_RULES, URL, PATH
 
 
 class PdfToText:
@@ -313,7 +313,7 @@ class PdfToText:
         return table_id
 
     def generate_image_url(self, image_id):
-        return f"{HOST}:{PORT}{PATH}/{image_id}.png"
+        return f"{URL}{PATH}/{image_id}.png"
 
     def generate_image_html(self, image_url):
         return f'<p><img src="{image_url}" style="max-width:100%;"><br></p>'
