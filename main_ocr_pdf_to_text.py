@@ -7,16 +7,22 @@
 # @Brief    : 测试WkPdfToTxtByOCR类
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
-from pdfutils.WkPdfToTextByOcr import ImageToText
-from pdfutils.WkParseText import ParseText
+from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
+import time
+
+# from pdfutils.WkParseText import ParseText
 
 if __name__ == "__main__":
-    file_path = "./pdf/扫描件/浙江省人民政府文件.pdf"
-    imageToText = ImageToText(file_path, tmp_images_dir="./pdf/扫描件/images/")
-    text = imageToText.run(text_save_path="./tmp/tmp.txt")
-    print(text)
+    file_path = "./pdf/教科书/数据库系统概论.pdf"
+    start_time = time.time()
+    app = PdfToTextByOcr(pdf_path=file_path, debug=True)
+    res = app.run()
+    end_time = time.time()
+    print("耗时：", end_time - start_time)
+    with open("./tmp.txt", "w", encoding="utf-8") as f:
+        f.write(res)
 
-    parseText = ParseText(debug=False)
-    parseText.run(text=text, file_name_without_ext="浙江省人民政府文件")
-    parseText.save_content_tree(path="./tmp/tmp.json")
-    parseText.save_unit_texts(path="./tmp/tmp_units.txt")
+    # parseText = ParseText(debug=False)
+    # parseText.run(text=text, file_name_without_ext="数据库系统概论")
+    # parseText.save_content_tree(path="./tmp/tmp.json")
+    # parseText.save_unit_texts(path="./tmp/tmp_units.txt")

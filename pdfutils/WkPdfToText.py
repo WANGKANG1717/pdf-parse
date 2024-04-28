@@ -10,7 +10,7 @@ import os
 import sys
 import traceback
 import pdfplumber
-from pdfplumber.page import Page
+from pdfplumber.page import Page, Table
 import random
 import re
 import uuid
@@ -128,7 +128,7 @@ class PdfToText:
         """
         for name, table_id in name_url_dict.items():
             html_name = self.generate_name_html(name)
-            html_table = self.generate_table_html(self.generate_table_url(table_id))
+            html_table = self.generate_image_html(self.generate_image_url(table_id))
             html = html_table + "\n" + html_name + "\n"
 
             text += "\n" + html + "\n"
@@ -165,21 +165,21 @@ class PdfToText:
         """
         return self.page_nums
 
-    def extract_tables(self, page: Page) -> list[dict]:
+    def extract_tables(self, page: Page) -> dict:
         try:
             if not self.extract_table_dir:
-                return []
+                return {}
 
             tables = page.find_tables()
             if not tables:
-                return []
+                return {}
 
             img = page.to_image()
 
             table_bboxs = self.filter_valid_tables(tables, page)
 
             if not table_bboxs:
-                return []
+                return {}
 
             if self.debug:
                 for table_bbox in table_bboxs:
@@ -194,29 +194,30 @@ class PdfToText:
                             )
                         ]
                     )
-                self.save_img_file(
+                self.save_table_file(
                     img,
                     f"{self.file_name_without_ext}_extract_tables_{page.page_number}.png",
                 )
 
-            table_id_dict = []
+            table_id_dict = {}
             for idx, table_bbox in enumerate(table_bboxs):
-                table_id = self.crop_save_img_file_from_page(page, table_bbox)
+                table_id = self.crop_save_table_file_from_page(page, table_bbox)
                 table_id_dict.update({f"表格{idx+1}": table_id})
 
             return table_id_dict
         except:
             log.error(traceback.format_exc())
-            return []
+            return {}
 
-    def filter_valid_tables(self, tables, page: Page):
+    def filter_valid_tables(self, tables: list[Table], page: Page):
         res_tables = []
         page_box = page.bbox
-        for table in tables:
-            table["x0"] = table["x0"] if table["x0"] >= page_box[0] else page_box[0]
-            table["top"] = table["top"] if table["top"] >= page_box[1] else page_box[1]
-            table["x1"] = table["x1"] if table["x1"] <= page_box[2] else page_box[2]
-            table["bottom"] = table["bottom"] if table["bottom"] <= page_box[3] else page_box[3]
+        for table_ in tables:
+            table = {}
+            table["x0"] = table_.bbox[0] if table_.bbox[0] >= page_box[0] else page_box[0]
+            table["top"] = table_.bbox[1] if table_.bbox[1] >= page_box[1] else page_box[1]
+            table["x1"] = table_.bbox[2] if table_.bbox[2] <= page_box[2] else page_box[2]
+            table["bottom"] = table_.bbox[3] if table_.bbox[3] <= page_box[3] else page_box[3]
             if (
                 abs(table["top"] - table["bottom"]) <= self.INVALID_IMG_HEIGHT_GAP  # 图片高度过小
                 or abs(table["x0"] - table["x1"]) <= self.INVALID_IMG_WIDTH_GAP  # 图片宽度过小
@@ -225,7 +226,7 @@ class PdfToText:
                 )  # 图片左右或上下越界
             ):
                 if self.debug:
-                    img = page.to_table()
+                    img = page.to_image()
                     img.draw_rects([(table["x0"], table["top"], table["x1"], table["bottom"])])
                     self.save_img_file(
                         img,
@@ -298,6 +299,18 @@ class PdfToText:
             f"{image_id}.png",
         )
         return image_id
+
+    def crop_save_table_file_from_page(self, page: Page, table: dict) -> str:
+        """
+        裁剪图片并保存
+        """
+        crop_page = page.crop((table["x0"], table["top"], table["x1"], table["bottom"]))
+        table_id = str(uuid.uuid1()).replace("-", "")
+        self.save_table_file(
+            crop_page.to_image(),
+            f"{table_id}.png",
+        )
+        return table_id
 
     def generate_image_url(self, image_id):
         return f"{HOST}:{PORT}{PATH}/{image_id}.png"
@@ -618,6 +631,15 @@ class PdfToText:
             os.path.join(
                 self.extract_image_dir,
                 self.get_valid_file_str(img_name),
+            ),
+            format="PNG",
+        )
+
+    def save_table_file(self, img, table_name):
+        img.save(
+            os.path.join(
+                self.extract_table_dir,
+                self.get_valid_file_str(table_name),
             ),
             format="PNG",
         )

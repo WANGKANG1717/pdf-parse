@@ -24,13 +24,16 @@ def run_in_dir():
 
 
 def run_in_file():
+    dir_name = "商飞"
+    file_name = "后缘口盖结构设计规范.pdf"
     app = PdfToText(
-        "./pdf/商飞/结构机加件设计要求.pdf",
+        f"./pdf/{dir_name}/{file_name}",
         # "./pdf/教科书/六年级道德与政治/extract_table/",
-        extract_image_dir="./pdf_out/商飞/结构机加件设计要求/extract_image/",
+        extract_image_dir=f"./pdf_out/{dir_name}/{file_name.removesuffix('.pdf')}/extract_image/",
+        extract_table_dir=f"./pdf_out/{dir_name}/{file_name.removesuffix('.pdf')}/extract_table/",
         debug=True,
     )
-    app.run(out_text_path="./pdf_out/商飞/结构机加件设计要求.txt")
+    app.run(out_text_path=f"./pdf_out/{dir_name}/{file_name.removesuffix('.pdf')}.txt")
 
 
 if __name__ == "__main__":

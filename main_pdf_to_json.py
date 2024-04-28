@@ -8,12 +8,21 @@
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
 from pdfutils.WkPdfToContentTree import PdfToContentTree
+import time
 
 if __name__ == "__main__":
-    app = PdfToContentTree(pdf_path="./pdf/商飞/结构机加件设计要求.pdf", debug=False)
+    start_time = time.time()
+    # app = PdfToContentTree(
+    #     pdf_path="./pdf/商飞_new/翼身连接及中外翼对接静强度分析方法.pdf", debug=False
+    # )
+    app = PdfToContentTree(pdf_path="./pdf/教科书/数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).pdf", debug=True)
     app.run("./output")
     content = app.get_content_tree(output_dir="./output")
-    unit_texts = app.get_unit_texts(output_dir="./output")
+    # unit_texts = app.get_unit_texts(output_dir="./output")
+    end_time = time.time()
+    print(
+        f"Time used: {(end_time - start_time)}s",
+    )
 
     # print(content)
     # print(unit_texts)
