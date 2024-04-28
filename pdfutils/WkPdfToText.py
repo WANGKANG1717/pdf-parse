@@ -174,14 +174,13 @@ class PdfToText:
             if not tables:
                 return {}
 
-            img = page.to_image()
-
             table_bboxs = self.filter_valid_tables(tables, page)
 
             if not table_bboxs:
                 return {}
 
             if self.debug:
+                img = page.to_image()
                 for table_bbox in table_bboxs:
                     # print(table_bbox)
                     img.draw_rects(
