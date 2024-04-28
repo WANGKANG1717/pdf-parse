@@ -34,6 +34,9 @@ class PdfToText:
     IMAGE_MERGE_HEIGHT_GAP = 25  # 合并两张图片的最小距离高度差
     IMAGE_CONTAIN_GAP = 25  # 判断图片是否包含子图片的误差
 
+    INVALID_TABLE_WIDTH_GAP = 50  # 有效表格的最小宽度差
+    INVALID_TABLE_HEIGHT_GAP = 50  # 有效表格的最小宽度差
+
     # 用以替换文件名中的非法符号
     WINDOWS_RESERVED_SYMBOLS = {
         "\\": "-",
@@ -99,7 +102,8 @@ class PdfToText:
                 # 文本提取
                 current_page_text = page.extract_text()
                 ######## 表格提取 ########
-                self.extract_tables(page)
+                table_id_dict = self.extract_tables(page)
+                text += self.insert_table_into_text(table_id_dict, current_page_text) + "\n"
                 ######## 图片提取 #########
                 name_url_dict = self.extract_images(page)
                 if not name_url_dict:
@@ -114,6 +118,26 @@ class PdfToText:
                     f.write(text)
 
             return text
+
+    def insert_table_into_text(self, name_url_dict: dict, text: str) -> str:
+        """
+        将图片插入到文本中
+        :param name_url_dict: 图片名称-图片url 字典
+        :param text: 当前页的文本内容
+        :return: 插入图片后的文本内容
+        """
+        for name, table_id in name_url_dict.items():
+            html_name = self.generate_name_html(name)
+            html_table = self.generate_table_html(self.generate_table_url(table_id))
+            html = html_table + "\n" + html_name + "\n"
+
+            text += "\n" + html + "\n"
+            # if name.startswith("unknow_table_name_"):
+            #     text += "\n" + html_table + "\n"
+            # else:
+            #     text = text.replace(name, html, 1)
+
+        return text
 
     def insert_image_into_text(self, name_url_dict: dict, text: str) -> str:
         """
@@ -141,63 +165,74 @@ class PdfToText:
         """
         return self.page_nums
 
-    def extract_tables(self, page: Page):
+    def extract_tables(self, page: Page) -> list[dict]:
         try:
             if not self.extract_table_dir:
-                return
+                return []
 
             tables = page.find_tables()
-            if tables:
-                img = page.to_image()
+            if not tables:
+                return []
 
-                table_bboxs = self.filter_valid_tables(tables, page.bbox)
+            img = page.to_image()
 
-                table_rects = []
+            table_bboxs = self.filter_valid_tables(tables, page)
+
+            if not table_bboxs:
+                return []
+
+            if self.debug:
                 for table_bbox in table_bboxs:
-                    table_rects.append(
-                        {
-                            "x0": table_bbox[0],
-                            "x1": table_bbox[2],
-                            "top": table_bbox[1],
-                            "bottom": table_bbox[3],
-                        }
+                    # print(table_bbox)
+                    img.draw_rects(
+                        [
+                            (
+                                table_bbox["x0"],
+                                table_bbox["top"],
+                                table_bbox["x1"],
+                                table_bbox["bottom"],
+                            )
+                        ]
                     )
-                    img.draw_rects(table_rects)
-                if table_rects:
-                    img.save(
-                        os.path.join(
-                            self.extract_table_dir,
-                            f"{self.file_name_without_ext}_extract_tables_{page.page_number}.png",
-                        ),
-                        format="PNG",
-                    )
+                self.save_img_file(
+                    img,
+                    f"{self.file_name_without_ext}_extract_tables_{page.page_number}.png",
+                )
+
+            table_id_dict = []
+            for idx, table_bbox in enumerate(table_bboxs):
+                table_id = self.crop_save_img_file_from_page(page, table_bbox)
+                table_id_dict.update({f"表格{idx+1}": table_id})
+
+            return table_id_dict
         except:
             log.error(traceback.format_exc())
+            return []
 
-    def filter_valid_tables(self, tables, page_box):
+    def filter_valid_tables(self, tables, page: Page):
         res_tables = []
+        page_box = page.bbox
         for table in tables:
-            table_bbox = [table.bbox[0], table.bbox[1], table.bbox[2], table.bbox[3]]
-            table_bbox[0] = table_bbox[0] if table_bbox[0] >= page_box[0] else page_box[0]
-            table_bbox[1] = table_bbox[1] if table_bbox[1] >= page_box[1] else page_box[1]
-            table_bbox[2] = table_bbox[2] if table_bbox[2] <= page_box[2] else page_box[2]
-            table_bbox[3] = table_bbox[3] if table_bbox[3] <= page_box[3] else page_box[3]
+            table["x0"] = table["x0"] if table["x0"] >= page_box[0] else page_box[0]
+            table["top"] = table["top"] if table["top"] >= page_box[1] else page_box[1]
+            table["x1"] = table["x1"] if table["x1"] <= page_box[2] else page_box[2]
+            table["bottom"] = table["bottom"] if table["bottom"] <= page_box[3] else page_box[3]
             if (
-                abs(table_bbox[1] - table_bbox[3]) <= self.INVALID_IMG_GAP  # 表格高度过小
-                or abs(table_bbox[0] - table_bbox[2]) <= self.INVALID_IMG_GAP  # 表格宽度过小
+                abs(table["top"] - table["bottom"]) <= self.INVALID_IMG_HEIGHT_GAP  # 图片高度过小
+                or abs(table["x0"] - table["x1"]) <= self.INVALID_IMG_WIDTH_GAP  # 图片宽度过小
                 or (
-                    table_bbox[2] <= table_bbox[0] or table_bbox[3] <= table_bbox[1]
-                )  # 表格左右或上下越界
+                    table["x1"] <= table["x0"] or table["bottom"] <= table["top"]
+                )  # 图片左右或上下越界
             ):
+                if self.debug:
+                    img = page.to_table()
+                    img.draw_rects([(table["x0"], table["top"], table["x1"], table["bottom"])])
+                    self.save_img_file(
+                        img,
+                        f"{self.file_name_without_ext}_filter_valid_tables_{page.page_number}_{self.get_random_str_num_of_n(5)}.png",
+                    )
                 continue
-            if (
-                table_bbox[0] <= page_box[0] + self.INVALID_IMG_GAP
-                and table_bbox[1] <= page_box[1] + self.INVALID_IMG_GAP
-                and table_bbox[2] >= page_box[2] - self.INVALID_IMG_GAP
-                and table_bbox[3] >= page_box[3] - self.INVALID_IMG_GAP
-            ):
-                continue
-            res_tables.append(table_bbox)
+            res_tables.append(table)
         return res_tables
 
     def extract_images(self, page: Page) -> dict[str, str]:
