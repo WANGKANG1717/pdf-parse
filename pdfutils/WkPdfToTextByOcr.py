@@ -22,10 +22,11 @@ class PdfToTextByOcr:
     总体思路是: 1. 将pdf转为png图片 2. 调用cnOcr库进行文字识别 3. 输出结果
     """
 
-    def __init__(self, pdf_path, tmp_images_dir="./tmp/images"):
+    def __init__(self, pdf_path, tmp_images_dir="./tmp/images", debug=False):
         self.pdf_path = pdf_path  # pdf文件路径
         self.tmp_images_dir = tmp_images_dir  # 输出目录
         self.pdf_image_list = []  # 存放pdf转化后的图片路径列表
+        self.debug = debug  # 是否输出调试信息
 
         if not os.path.exists(self.pdf_path) or not os.path.isfile(self.pdf_path):
             raise Exception("文件不存在！")
@@ -49,13 +50,23 @@ class PdfToTextByOcr:
         将pdf文件转为图片
         """
         pdf_image_list = []
-        if self.dubug:
+        if self.debug:
             log.info("开始转换pdf为图片...")
             start_time = time.time()
 
-        pdfToImage = PdfToImage(self.pdf_path)  # 实例化PdfToImage类
+        from pdfplumber import open
 
-        if self.dubug:
+        pdf = open(self.pdf_path)
+        bbox = pdf.pages[0].bbox
+        width = bbox[2]
+        height = bbox[3]
+
+        if self.debug:
+            log.info(f"pdf文件大小：{width}x{height}")
+
+        pdfToImage = PdfToImage(self.pdf_path, size=(width, height))  # 实例化PdfToImage类
+
+        if self.debug:
             end_time = time.time()
             log.info(f"转化成功！ 耗时：{end_time - start_time:.2f}")
 
@@ -65,12 +76,12 @@ class PdfToTextByOcr:
             )
             pdf_image_list.append(path)
 
-            if self.dubug:
+            if self.debug:
                 log.info(f"正在保存第{i}张图片...")
             # 保存图片
             pdfToImage.save(i, path)
 
-        if self.dubug:
+        if self.debug:
             log.info("pdf转图片成功！")
 
         return pdf_image_list
@@ -79,7 +90,7 @@ class PdfToTextByOcr:
         """
         图片转为文本
         """
-        if self.dubug:
+        if self.debug:
             log.info("开始图片转文本...")
             start_time = time.time()
 
@@ -92,7 +103,7 @@ class PdfToTextByOcr:
             for line in out:
                 text += line["text"] + "\n"
 
-        if self.dubug:
+        if self.debug:
             end_time = time.time()
             log.info(f"图片转文本成功！ 耗时：{end_time - start_time:.2f}")
 
