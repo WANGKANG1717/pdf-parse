@@ -32,6 +32,7 @@ class RegularRules:
     # 匹配图片信息（图片名字）
     match_image_names: list[str] = []
     image_name_pos = "auto"  # 图片名字位置，默认在图片下方 bottom/top/auto
+    start_page = 0  # 开始页码
 
     def __init__(
         self,
@@ -39,12 +40,14 @@ class RegularRules:
         match_titles: list[str],
         match_redundancy: list[str],
         match_image_names: list[str] = [],
+        start_page=0,
         image_name_pos="auto",
     ):
         self.rule_name = rule_name
         self.match_titles = match_titles
         self.match_redundancy = match_redundancy
         self.match_image_names = match_image_names
+        self.start_page = start_page
         self.image_name_pos = image_name_pos
 
         if self.image_name_pos not in ["bottom", "top", "auto"]:
@@ -62,6 +65,9 @@ class RegularRules:
 
     def get_match_image_names(self):
         return self.match_image_names
+
+    def get_start_page(self):
+        return self.start_page
 
     def get_image_name_pos(self):
         return self.image_name_pos

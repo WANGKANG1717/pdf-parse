@@ -131,6 +131,20 @@ regular_rules_for_数据库系统概论 = RegularRules(
     ],
 )
 
+regular_rules_for_软件工程 = RegularRules(
+    rule_name="软件工程",
+    match_titles=[
+        r"(^第\d+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$)",
+        r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9]+$)",  # 2级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
+    ],
+    match_redundancy=[
+        r"(^\d+ 第\d+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$)",
+        r"(.+……….+\d)",
+    ],
+    start_page=0,
+)
 
 REGULAR_RULES: list[RegularRules] = [
     regular_rules_for_商飞,
