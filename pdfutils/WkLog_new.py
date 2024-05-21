@@ -1,11 +1,15 @@
 # -*- coding: utf-8 -*-
 # @Date     : 2023-10-12 17:20:00
 # @Author   : WangKang
-# @Blog     :
+# @Blog     : https://wangkang1717.github.io/
 # @Email    : 1686617586@qq.com
 # @Filepath : WkLog.py
 # @Brief    : 日志类 参考了springboot和logging模块的设计方法
 # Copyright 2023 WANGKANG, All Rights Reserved.
+
+""" 
+项目地址：https://gitee.com/purify_wang/wk-log
+"""
 
 """ 
 默认配置:
