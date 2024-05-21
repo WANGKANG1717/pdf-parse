@@ -1,4 +1,24 @@
 import os
+import sys
+import traceback
+import pdfplumber
+from pdfplumber.page import Page
+import random
+import re
+import uuid
+
+if __name__ == "__main__":
+    pdf = pdfplumber.open("./pdf/联想/联想智慧教育技术白皮书.pdf")
+    print(len(pdf.pages))
+    for page in pdf.pages:
+        if page.find_tables():
+            print("page", page.page_number, "has tables")
+            tables = page.extract_tables()
+            print(tables)
+    pass
+
+""" 
+import os
 import pdfplumber
 
 root_dir = "./pdf"
@@ -36,3 +56,5 @@ for file_name in file_names:
         encoding="utf-8",
     ) as f:
         f.write(text)
+
+"""
