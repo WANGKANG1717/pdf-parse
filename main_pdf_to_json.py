@@ -12,10 +12,13 @@ import time
 
 if __name__ == "__main__":
     start_time = time.time()
-    # app = PdfToContentTree(
-    #     pdf_path="./pdf/商飞_new/翼身连接及中外翼对接静强度分析方法.pdf", debug=False
-    # )
-    app = PdfToContentTree(pdf_path="./pdf/教科书/数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).pdf", debug=True)
+    app = PdfToContentTree(
+        # pdf_path="./pdf/商飞_new/翼身连接及中外翼对接静强度分析方法.pdf",
+        pdf_path="./pdf/教科书/数据库系统概论.pdf",
+        pdf_type="auto",
+        debug=True,
+    )
+    # app = PdfToContentTree(pdf_path="./pdf/教科书/数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).pdf", debug=True)
     app.run("./output")
     content = app.get_content_tree(output_dir="./output")
     # unit_texts = app.get_unit_texts(output_dir="./output")

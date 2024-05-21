@@ -19,6 +19,6 @@ if __name__ == "__main__":
     #     f.write(text)
     app = FormatText(debug=True)
     # text = app.run("./pdf/教科书/电子教材-工程优化方法-正文.txt")
-    text = app.run("./pdf_out/商飞/结构机加件设计要求.txt")
+    text = app.run("./pdf_out/教科书/软件工程 (李爱萍 崔冬华 李东生) (Z-Library)(OCR).txt")
     with open("./output.txt", "w", encoding="utf-8") as f:
         f.write(text)
