@@ -100,7 +100,12 @@ class SelectBestRegularRules:
         log.debug(f"{match_res_list}")
         best_rule = max(
             match_res_list,
-            key=lambda x: [x["match_titles"], x["match_image_names"], x["match_table_names"]],
+            key=lambda x: [
+                len(x["match_titles"]),
+                x["match_titles"],
+                x["match_image_names"],
+                x["match_table_names"],
+            ],
         )
         log.info(f"Best rule is {best_rule['rule_name']}")
 
