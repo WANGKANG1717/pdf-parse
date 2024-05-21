@@ -79,7 +79,9 @@ class FormatText:
         for rule in MATCH_FIX_TITLES:
             text = re.sub(rule["before"], rule["after"], text, flags=re.M)
         if self.debug:
-            with open(os.path.join(self.debug_path, "fix_title.txt"), "w") as f:
+            with open(
+                os.path.join(self.debug_path, f"{self.rule.get_rule_name()}_fix_title.txt"), "w"
+            ) as f:
                 f.write(text)
         return text
 
