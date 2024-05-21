@@ -18,9 +18,8 @@ output
 *.txt
 .VSCodeCounter
 main*.py
-test
 *.png
 *.jpg
 *.jpeg
 *.gif
-test*.py
+/test*.py

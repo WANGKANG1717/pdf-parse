@@ -9,6 +9,10 @@
 
 from pdfutils.WkConfig import replace_fake_url
 
-text = "https://www.baidu.com     &&&&&&&<FAKE_URL>#######"
-new_text = replace_fake_url(text)
-print(new_text)
+# text = "https://www.baidu.com     ------&&&&&&&<THIS IS A FAKE_URL>#######------"
+# new_text = replace_fake_url(text)
+# print(new_text)
+with open("./pdf_out/商飞/系统支架结构设计规范.txt", "r", encoding="utf-8") as f:
+    text = f.read()
+    new_text = replace_fake_url(text)
+    print(new_text)
