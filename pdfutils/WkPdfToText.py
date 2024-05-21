@@ -7,7 +7,6 @@
 # Copyright 2023 WANGKANG, All Rights Reserved.
 
 import os
-import sys
 import traceback
 import pdfplumber
 from pdfplumber.page import Page, Table
@@ -16,7 +15,7 @@ import re
 import uuid
 
 from pdfutils.WkLog_new import log
-from pdfutils.WkConfig import REGULAR_RULES, URL, PATH
+from pdfutils.WkConfig import REGULAR_RULES, FAKE_URL
 
 
 class PdfToText:
@@ -312,13 +311,13 @@ class PdfToText:
         return table_id
 
     def generate_image_url(self, image_id):
-        return f"{URL}{PATH}/{image_id}.png"
+        return f"{FAKE_URL}/{image_id}.png"
 
     def generate_image_html(self, image_url):
-        return f'<p><img src="{image_url}" style="max-width:100%;"><br></p>'
+        return f'<div style="text-align: center"><img src="{image_url}"/></div>'
 
     def generate_name_html(self, name):
-        return f'<div style="text-align: center"><p>{name}<br></p></div>'
+        return f'<div style="width: 100%; text-align: center">{name}</div>'
 
     # todo 算法和名字一一对应算法需要继续完善
     def get_name_image_dict_from_page(self, page: Page) -> dict[str, str]:
