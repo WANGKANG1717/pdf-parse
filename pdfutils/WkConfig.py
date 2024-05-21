@@ -16,19 +16,23 @@
     1. 还是要修改一下pdfTotext算法，一页一页的进行解析，直接计算好url嵌入到文本中，后续构建内容树时，
        按照图片url的特点针对性进行提取即可
 三、最优正则选择
-四、标题修正
+四、标题修正 # todo
 五、图片地址符号替代
 六、配置类完善  ## 已经完成 ##
 """
-
+import re
 from pdfutils.WkRegularRules import RegularRules
 
 """ 
-HOST: 图片服务器地址
-PATH: 图片服务器的API路径
+URL: 获取图片服务url地址
 """
-URL = "http://127.0.0.1:5080"
-PATH = "/api/v2/image_get"  # 前面需要加/ 后面不要加/
+FAKE_URL = r"------&&&&&&&<THIS IS A FAKE_URL>#######------"
+TRUE_URL = r"http://127.0.0.1:5080/api/v2/image_get"  # 后面不要加/
+
+
+def replace_fake_url(text):
+    return re.sub(FAKE_URL, TRUE_URL, text)
+
 
 """ 正则规则 """
 # @Date  : 2024-03-27 16:55:35
@@ -55,10 +59,12 @@ regular_rules_for_商飞 = RegularRules(
     match_table_names=[
         r"(表\d+[\d.-]*[ ]*[\u4e00-\u9fffa-zA-Z0-9()（）]+)",
     ],
-    match_fix_titles=[],  # 用于纠正错误的标题 比如 1\n第一章这种的
+    match_fix_titles=[],
     image_name_pos="bottom",
-    start_page=1,
+    start_page=0,
     pdf_type="auto",
+    image_style="",  # 为空则使用默认样式 # todo
+    image_name_style="",  # 为空则使用默认样式 # todo
 )
 
 # @Date  : 2024-03-27 16:55:44
