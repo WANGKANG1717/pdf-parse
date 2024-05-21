@@ -31,8 +31,12 @@ class RegularRules:
     match_redundancy: list[str] = []
     # 匹配图片信息（图片名字）
     match_image_names: list[str] = []
+    # 匹配表格信息（表格名字）
+    match_table_names: list[str] = []
+    match_fix_titles: list[str] = []  # 修正标题信息
     image_name_pos = "auto"  # 图片名字位置，默认在图片下方 bottom/top/auto
     start_page = 0  # 开始页码
+    pdf_type = "auto"
 
     def __init__(
         self,
@@ -40,19 +44,33 @@ class RegularRules:
         match_titles: list[str],
         match_redundancy: list[str],
         match_image_names: list[str] = [],
-        start_page=0,
+        match_table_names: list[str] = [],
+        match_fix_titles: list[str] = [],
         image_name_pos="auto",
+        start_page=0,
+        pdf_type="auto",
     ):
         self.rule_name = rule_name
         self.match_titles = match_titles
         self.match_redundancy = match_redundancy
         self.match_image_names = match_image_names
-        self.start_page = start_page
+        self.match_table_names = match_table_names
+        self.match_fix_titles = match_fix_titles
         self.image_name_pos = image_name_pos
+        self.start_page = start_page
+        self.pdf_type = pdf_type
 
         if self.image_name_pos not in ["bottom", "top", "auto"]:
             log.warning(f"image_name_pos should be bottom/top/auto, but got {self.image_name_pos}")
             self.image_name_pos = "auto"
+
+        if self.pdf_type not in ["auto", "normal", "ocr"]:
+            log.warning(f"pdf_type should be auto/normal/table, but got {self.pdf_type}")
+            self.pdf_type = "auto"
+
+        if self.start_page < 0:
+            log.warning(f"start_page should be >= 0, but got {self.start_page}")
+            self.start_page = 0
 
     def get_rule_name(self):
         return self.rule_name
@@ -66,8 +84,17 @@ class RegularRules:
     def get_match_image_names(self):
         return self.match_image_names
 
+    def get_match_table_names(self):
+        return self.match_table_names
+
+    def get_match_fix_titles(self):
+        return self.match_fix_titles
+
     def get_start_page(self):
         return self.start_page
 
     def get_image_name_pos(self):
         return self.image_name_pos
+
+    def get_pdf_type(self):
+        return self.pdf_type
