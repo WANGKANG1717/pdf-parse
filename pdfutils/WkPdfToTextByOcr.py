@@ -13,8 +13,6 @@ import os
 from pdfutils.WkLog_new import log
 import time
 
-ocr = CnOcr()
-
 
 class PdfToTextByOcr:
     """
@@ -27,6 +25,8 @@ class PdfToTextByOcr:
         self.tmp_images_dir = tmp_images_dir  # 输出目录
         self.pdf_image_list = []  # 存放pdf转化后的图片路径列表
         self.debug = debug  # 是否输出调试信息
+        self.page_num = -1  # pdf页数
+        self.ocr = CnOcr()
 
         if not os.path.exists(self.pdf_path) or not os.path.isfile(self.pdf_path):
             raise Exception("文件不存在！")
@@ -57,12 +57,14 @@ class PdfToTextByOcr:
         from pdfplumber import open
 
         pdf = open(self.pdf_path)
+        self.page_num = len(pdf.pages)
+
         bbox = pdf.pages[0].bbox
         width = bbox[2]
         height = bbox[3]
 
         if self.debug:
-            log.info(f"pdf文件大小：{width}x{height}")
+            log.info(f"pdf页面大小：{width}x{height}，总页数为：{self.page_num}")
 
         pdfToImage = PdfToImage(self.pdf_path, size=(width, height))  # 实例化PdfToImage类
 
@@ -99,7 +101,7 @@ class PdfToTextByOcr:
             if self.debug:
                 log.info("正在处理第{}张图片...".format(idx + 1))
 
-            out = ocr.ocr(path)
+            out = self.ocr.ocr(path)
             for line in out:
                 text += line["text"] + "\n"
 
@@ -116,7 +118,9 @@ class PdfToTextByOcr:
 
         if text_save_path:
             self.verify_or_make_dir(text_save_path)
-            with open(text_save_path, "w", encoding="utf-8") as f:
+            with open(
+                f"{text_save_path}/{self.file_name_without_ext}.txt", "w", encoding="utf-8"
+            ) as f:
                 f.write(text)
             log.info("文本文件保存成功！")
 
