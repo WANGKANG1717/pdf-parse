@@ -33,10 +33,12 @@ class RegularRules:
     match_image_names: list[str] = []
     # 匹配表格信息（表格名字）
     match_table_names: list[str] = []
-    match_fix_titles: list[str] = []  # 修正标题信息
+    match_fix_titles: list[str] = []  # 用于修复格式错误的标题 比如 1\n第一章这种的
     image_name_pos = "auto"  # 图片名字位置，默认在图片下方 bottom/top/auto
     start_page = 0  # 开始页码
     pdf_type = "auto"
+    image_style = None  # todo 暂时不打算做
+    image_name_style = None  # todo
 
     def __init__(
         self,
@@ -49,6 +51,8 @@ class RegularRules:
         image_name_pos="auto",
         start_page=0,
         pdf_type="auto",
+        image_style=None,
+        image_name_style=None,
     ):
         self.rule_name = rule_name
         self.match_titles = match_titles
@@ -59,6 +63,8 @@ class RegularRules:
         self.image_name_pos = image_name_pos
         self.start_page = start_page
         self.pdf_type = pdf_type
+        self.image_style = image_style
+        self.image_name_style = image_name_style
 
         if self.image_name_pos not in ["bottom", "top", "auto"]:
             log.warning(f"image_name_pos should be bottom/top/auto, but got {self.image_name_pos}")
@@ -98,3 +104,9 @@ class RegularRules:
 
     def get_pdf_type(self):
         return self.pdf_type
+
+    def get_image_style(self):
+        return self.image_style
+
+    def get_image_name_style(self):
+        return self.image_name_style
