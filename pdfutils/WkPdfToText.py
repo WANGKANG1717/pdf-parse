@@ -15,17 +15,12 @@ import re
 import uuid
 
 from pdfutils.WkLog_new import log
-from pdfutils.WkConfig import REGULAR_RULES, FAKE_URL
+from pdfutils.WkConfig import FAKE_URL
+from pdfutils.WkRegularRules import RegularRules
 
 
 class PdfToText:
-    MATCH_IMAGE_NAME = ""  # 使用REGULAR_RULES中的正则表达式匹配图片名称
-    MATCH_TABLE_NAME = r"(表\d+[\d.-]*[ ]*[\u4e00-\u9fffa-zA-Z0-9()（）]+)"
-
     # todo 由于page.toimage()导致的pdf尺寸不同，可能导致一些细微的差异，这里需要从长计议
-
-    INVALID_IMG_GAP = 50  # 有效图片的最小高度/宽度差 #! 将要弃用
-
     INVALID_IMG_WIDTH_GAP = 50  # 有效图片的最小宽度差
     INVALID_IMG_HEIGHT_GAP = 50  # 有效图片的最小宽度差
     NAME_IMG_DISTANCE_GAP = 100  # 关联图片和名字的距离差
@@ -51,6 +46,7 @@ class PdfToText:
     def __init__(
         self,
         file_path,
+        rule,
         start_page=0,
         extract_table_dir=None,
         extract_image_dir=None,
@@ -68,6 +64,7 @@ class PdfToText:
         self.start_page: int = start_page
         self.extract_table_dir: str = extract_table_dir
         self.extract_image_dir: str = extract_image_dir
+        self.rule: RegularRules = rule
         self.debug = debug
         self.page_nums = 0  # 总页数
 
@@ -75,6 +72,9 @@ class PdfToText:
             raise Exception("文件不存在！")
         if not self.file_path.endswith(".pdf"):
             raise Exception("文件格式有误！")
+
+        if not self.rule:
+            raise Exception("规则不能为空！")
 
         self.file_name = os.path.basename(self.file_path)
         self.file_name_without_ext = self.file_name.removesuffix(".pdf")
@@ -210,6 +210,8 @@ class PdfToText:
     def filter_valid_tables(self, tables: list[Table], page: Page):
         res_tables = []
         page_box = page.bbox
+        if self.debug:
+            img = page.to_image()
         for table_ in tables:
             table = {}
             table["x0"] = table_.bbox[0] if table_.bbox[0] >= page_box[0] else page_box[0]
@@ -224,14 +226,15 @@ class PdfToText:
                 )  # 图片左右或上下越界
             ):
                 if self.debug:
-                    img = page.to_image()
                     img.draw_rects([(table["x0"], table["top"], table["x1"], table["bottom"])])
-                    self.save_img_file(
-                        img,
-                        f"{self.file_name_without_ext}_filter_valid_tables_{page.page_number}_{self.get_random_str_num_of_n(5)}.png",
-                    )
+                    log.debug(f"filter_invalid_tables: {table}")
                 continue
             res_tables.append(table)
+        if self.debug:
+            self.save_img_file(
+                img,
+                f"{self.file_name_without_ext}_filter_invalid_tables_{page.page_number}_{self.get_random_str_num_of_n(5)}.png",
+            )
         return res_tables
 
     def extract_images(self, page: Page) -> dict[str, str]:
@@ -345,10 +348,10 @@ class PdfToText:
         if not images:
             return {}
 
-        raw_image_names, best_rule = self.get_image_names_from_page(page)
+        raw_image_names = self.get_image_names_from_page(page)
         name_image_dict = {}
 
-        if not best_rule or not raw_image_names:
+        if not raw_image_names:
             return {}
 
         if self.debug and raw_image_names:
@@ -362,7 +365,7 @@ class PdfToText:
                 img_name=f"{self.file_name_without_ext}_merge_images_{page.page_number}.png",
             )
 
-        image_name_pos = best_rule.get_image_name_pos()
+        image_name_pos = self.rule.get_image_name_pos()
         for name in raw_image_names:
             # 匹配图片名称
             tmp_name_image_dict = self.link_name_and_image(name, images, image_name_pos)
@@ -489,32 +492,20 @@ class PdfToText:
         :return: 图片名称列表
         """
         if not page:
-            return [], None
+            return []
 
-        best_rule = None  # 最佳匹配对象
-        best_match_rule = None  # 最佳匹配规则
-        best_num = 0
         image_names = []
-        for rule in REGULAR_RULES:
-            match_rules_for_image = rule.get_match_image_names()
-            for match_rule in match_rules_for_image:
-                names = page.search(match_rule)
-                if len(names) > best_num:
-                    best_rule = rule
-                    best_match_rule = match_rule
-                    best_num = len(names)
-                    image_names = self.get_important_attr(names)
-
+        match_rules_for_image = self.rule.get_match_image_names()
+        for match_rule in match_rules_for_image:
+            names = page.search(match_rule)
+            image_names.extend(self.get_important_attr(names))
+        log.debug(f"image_names: {image_names}")
         if not image_names:
             if self.debug:
                 log.info(f"未找到图片名称")
-            return [], None
+            return []
 
-        if self.debug:
-            log.info(
-                f"best_rule_name: {best_rule.get_rule_name()}, best_rule_pattern: {best_match_rule}, best_num: {best_num}, image_names: {image_names}"
-            )
-        return image_names, best_rule
+        return image_names
 
     def get_important_attr(self, names):
         res = []
@@ -540,27 +531,16 @@ class PdfToText:
         if not current_page_text:
             return []
 
-        best_rule = None
-        best_num = 0
         image_names = []
-        for rule in REGULAR_RULES:
-            match_rules_for_image = rule.get_match_image_names()
-            for match_rule in match_rules_for_image:
-                names = re.findall(match_rule, current_page_text, re.M)
-                if len(names) > best_num:
-                    best_rule = rule
-                    best_num = len(names)
-                    image_names = names
+        match_rules_for_image = self.rule.get_match_image_names()
+        for match_rule in match_rules_for_image:
+            names = re.findall(match_rule, current_page_text, re.M)
+            image_names.extend(names)
 
         if not image_names:
             if self.debug:
                 log.info(f"未找到图片名称")
             return []
-
-        if self.debug:
-            log.info(
-                f"best_rule_name: {best_rule.get_rule_name()}, best_rule_pattern: {best_rule.get_match_image_names()}, best_num: {best_num}, image_names: {image_names}"
-            )
 
         return image_names
 
@@ -568,7 +548,8 @@ class PdfToText:
         images = page.images
         page_box = page.bbox
         res_images = []
-
+        if self.debug:
+            img = page.to_image()
         for image in images:
             image["x0"] = image["x0"] if image["x0"] >= page_box[0] else page_box[0]
             image["top"] = image["top"] if image["top"] >= page_box[1] else page_box[1]
@@ -582,14 +563,15 @@ class PdfToText:
                 )  # 图片左右或上下越界
             ):
                 if self.debug:
-                    img = page.to_image()
                     img.draw_rects([(image["x0"], image["top"], image["x1"], image["bottom"])])
-                    self.save_img_file(
-                        img,
-                        f"{self.file_name_without_ext}_filter_valid_images_{page.page_number}_{self.get_random_str_num_of_n(5)}.png",
-                    )
+                    log.debug(f"filter_invalid_images: {image}")
                 continue
             res_images.append(image)
+        if self.debug:
+            self.save_img_file(
+                img,
+                f"{self.file_name_without_ext}_filter_invalid_images_{page.page_number}_{self.get_random_str_num_of_n(5)}.png",
+            )
         return res_images
 
     def merge_images_coordinate(self, images: list):
