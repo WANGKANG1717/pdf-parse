@@ -9,13 +9,18 @@
 import os
 import re
 from pdfutils.WkLog_new import log
-from pdfutils.WkConfig import REGULAR_RULES
+from pdfutils.WkRegularRules import RegularRules
 
 
 # todo: 使用大模型进行文本格式化
 class FormatText:
-    def __init__(self, debug=False):
+    def __init__(self, rule: RegularRules, debug=False, debug_path="./tmp"):
+        self.rule = rule
         self.debug = debug
+        self.debug_path = debug_path
+
+        if not os.path.exists(self.debug_path):
+            os.makedirs(self.debug_path)
 
     def run(self, path: str = None, text: str = None):
         """
@@ -31,9 +36,9 @@ class FormatText:
         if path:
             with open(path, "r") as f:
                 text = f.read()
+        text = self.fix_title(text)
         text = self.remove_blank(text)
         text = self.remove_redundancy(text)
-        text = self.remove_catalog(text)
         text = self.remove_blank(text)
         # text = self.restore_paragraph(text)
         return text
@@ -56,65 +61,27 @@ class FormatText:
         return: 清除冗余信息后的文本
         """
         # 去除冗余信息
-        for item in REGULAR_RULES:
-            MATCH_REDUNDANCY = item.get_match_redundancy()
-            for match_redundancy in MATCH_REDUNDANCY:
-                if self.debug:
-                    log.info(f"match_redundancy: {match_redundancy}")
-                    tmp = re.findall(match_redundancy, text, re.M)
-                    if tmp:
-                        log.info(f"{tmp}")
-                text = re.sub(match_redundancy, "", text, flags=re.M)
+        MATCH_REDUNDANCY = self.rule.get_match_redundancy()
+        for match_redundancy in MATCH_REDUNDANCY:
+            if self.debug:
+                log.info(f"match_redundancy: {match_redundancy}")
+                tmp = re.findall(match_redundancy, text, re.M)
+                if tmp:
+                    log.info(f"{tmp}")
+            text = re.sub(match_redundancy, "", text, flags=re.M)
         return text
 
-    def remove_catalog(self, text):
+    def fix_title(self, text):
         """
-        :param text: 文本内容
-        :return: 清除目录信息后的文本
+        修正多级标题 # todo
         """
+        MATCH_FIX_TITLES = self.rule.get_match_fix_titles()
+        for rule in MATCH_FIX_TITLES:
+            text = re.sub(rule["before"], rule["after"], text, flags=re.M)
         if self.debug:
-            tmp = re.findall(r".*\.{19}.*\r?\n", text, re.M)
-            log.info(f"{str(tmp)}")
-
-        text = re.sub(r".*\.{19}.*\r?\n", "", text, flags=re.M)  # 去除目录信息
+            with open(os.path.join(self.debug_path, "fix_title.txt"), "w") as f:
+                f.write(text)
         return text
-
-    # def restore_paragraph(self, text):
-    #     lines = text.split("\n")
-    #     new_lines = []
-    #     new_line = ""
-    #     for line in lines:
-    #         line = line.strip()
-    #         if not line:
-    #             continue
-    #         if self.judge_title(line):  # 标题行
-    #             if new_line:
-    #                 new_lines.append(new_line)
-    #             new_line = ""
-    #             new_lines.append(line)
-    #         elif line[-1] in PARAGRAPH_END_FLAG:  # 句子结束
-    #             new_line += line
-    #             new_lines.append(new_line)
-    #             new_line = ""
-    #         else:  # 句子中间
-    #             new_line += line
-    #     if new_line:
-    #         new_lines.append(new_line)
-
-    #     return "\n".join(new_lines)
-
-    # def judge_title(self, line):
-    #     """
-    #     :param line: 文本行
-    #     :return: 判断是否为标题行
-    #     """
-    #     for regular_rules in REGULAR_RULES_FOR_TITLES:
-    #         for rule in regular_rules:
-    #             if re.search(rule, line):
-    #                 if self.debug:
-    #                     log.info(f"title: {line}")
-    #                 return True
-    #     return False
 
     def save_text(self, text, path):
         """
