@@ -480,7 +480,7 @@ class PdfToText:
             return {}
 
         images.remove(tmp_image)
-        print(tmp_image)
+        log.debug(f"{tmp_image}")
         return {name["text"]: tmp_image}
 
     def get_image_names_from_page(self, page: Page):
