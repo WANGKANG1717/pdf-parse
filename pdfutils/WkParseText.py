@@ -12,7 +12,7 @@ import sys
 
 from pdfutils.WkLog_new import log
 from pdfutils.WkFormatText import FormatText
-from pdfutils.WkConfig_new import REGULAR_RULES
+from pdfutils.WkConfig import REGULAR_RULES
 
 log.time_format = "%Y-%m-%d %H:%M:%S"
 

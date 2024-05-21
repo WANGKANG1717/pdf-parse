@@ -16,7 +16,7 @@ import re
 import uuid
 
 from pdfutils.WkLog_new import log
-from pdfutils.WkConfig_new import REGULAR_RULES, URL, PATH
+from pdfutils.WkConfig import REGULAR_RULES, URL, PATH
 
 
 class PdfToText:

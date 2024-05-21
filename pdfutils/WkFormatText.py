@@ -9,7 +9,7 @@
 import os
 import re
 from pdfutils.WkLog_new import log
-from pdfutils.WkConfig_new import REGULAR_RULES
+from pdfutils.WkConfig import REGULAR_RULES
 
 
 # todo: 使用大模型进行文本格式化
