@@ -23,11 +23,12 @@ class BaseClass:
         **kwargs,
     ):
         """
-        :param file_path: 输入文件路径 当text为空时，必须给定file_path，作为解析文件
-        :param text: 输入文本 当file_path为空时 必须给定text，作为解析内容
-        :param rule: 正则规则
+        带*参数为所有类都需要提供的，其中file_path和text必须提供一个 rule为正则规则，所有类必须提供
+        :param file_path: * 输入文件路径 当text为空时，必须给定file_path，作为解析文件
+        :param text: * 输入文本 当file_path为空时 必须给定text，作为解析内容
+        :param rule: * 正则规则
         :param file_name: 文件名
-        :param out_path: 输出目录
+        :param out_path: 信息输出目录 如果开启debug模式则必须要提供，用于输出一些debug信息，以及输出提取信息
         :param debug: 是否开启调试模式
         :param kwargs: 其他参数
         """
@@ -37,6 +38,7 @@ class BaseClass:
         self.file_name = file_name
         self.out_path = out_path
         self.debug = debug
+        self.show_detail = False
         self.kwargs = kwargs
 
         if not self.file_path and not self.text:
@@ -59,12 +61,17 @@ class BaseClass:
             self.file_name = os.path.basename(self.file_path) if self.file_path else "unknown.pdf"
         self.file_name_without_suffix = os.path.splitext(self.file_name)[0]
 
+        if self.debug and not self.out_path:
+            log.error("out_path cannot be None when debug is True")
+            raise ValueError("out_path cannot be None when debug is True")
+
         self.verify_or_make_dir(self.dir_path)
         self.verify_or_make_dir(self.out_path)
 
-        print("file_name:", self.file_name)
-        print("file_name_without_suffix:", self.file_name_without_suffix)
-        print("dir_path:", self.dir_path)
+        if self.show_detail:
+            print("file_name:", self.file_name)
+            print("file_name_without_suffix:", self.file_name_without_suffix)
+            print("dir_path:", self.dir_path)
 
     def run(self):
         pass
