@@ -9,34 +9,27 @@
 import os
 import re
 from pdfutils.WkLog_new import log
-from pdfutils.WkRegularRules import RegularRules
+from pdfutils.WkBaseClass import BaseClass
 
 
 # todo: 使用大模型进行文本格式化
-class FormatText:
-    def __init__(self, rule: RegularRules, debug=False, debug_path="./tmp"):
-        self.rule = rule
-        self.debug = debug
-        self.debug_path = debug_path
+class FormatText(BaseClass):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
 
-        if not os.path.exists(self.debug_path):
-            os.makedirs(self.debug_path)
-
-    def run(self, path: str = None, text: str = None):
+    def run(self) -> str:
         """
-        :param path: 文本文件路径
-        :param text: 文本内容, 若提供文本内容，则不读取文件
         :return: 格式化后的文本
         """
-        if not path and not text:
-            raise ValueError("path or text must be provided")
-        if path and not os.path.exists(path):
-            raise ValueError("path not exists")
-        # 格式化文本，清除无用信息
-        if path:
-            with open(path, "r") as f:
-                text = f.read()
-        text = self.fix_title(text)
+        if not self.text:
+            try:
+                with open(self.file_path, "r", encoding="utf-8") as f:
+                    self.text = f.read()
+            except Exception as e:
+                log.error(f"读取文件失败: {e}")
+                raise Exception(f"读取文件失败: {e}")
+
+        text = self.fix_title(self.text)
         text = self.remove_blank(text)
         text = self.remove_redundancy(text)
         text = self.remove_blank(text)
