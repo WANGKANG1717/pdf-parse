@@ -1,5 +1,6 @@
 import os
 from pdfutils.WkPdfToText import PdfToText
+from pdfutils.WkConfig import *
 
 
 def run_in_dir():
@@ -30,13 +31,12 @@ def run_in_file():
     # file_name = "软件工程 (李爱萍 崔冬华 李东生) (Z-Library)(OCR).pdf"
     # file_name = "数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).pdf"
     app = PdfToText(
-        f"./pdf/{dir_name}/{file_name}",
-        # "./pdf/教科书/六年级道德与政治/extract_table/",
-        extract_image_dir=f"./pdf_out/{dir_name}/{file_name.removesuffix('.pdf')}/extract_image/",
-        extract_table_dir=f"./pdf_out/{dir_name}/{file_name.removesuffix('.pdf')}/extract_table/",
+        file_path=f"./pdf/{dir_name}/{file_name}",
+        rule=regular_rules_for_商飞,
+        # out_path="./pdf_out2",
         debug=True,
     )
-    app.run(out_text_path=f"./pdf_out/{dir_name}/{file_name.removesuffix('.pdf')}.txt")
+    app.run()
 
 
 if __name__ == "__main__":

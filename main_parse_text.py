@@ -7,6 +7,7 @@
 # @Brief    : main
 # Copyright 2023 WANGKANG, All Rights Reserved.
 from pdfutils.WkParseText import ParseText
+from pdfutils.WkConfig import *
 import os
 
 # 用来匹配第N级标题
@@ -113,13 +114,19 @@ def run_in_file():
     # file_path = "./output.txt"
     # content_tree_path = "./pdf/教科书/电子教材-工程优化方法-正文.json"
     # file_path = "./pdf_out/教科书/软件工程 (李爱萍 崔冬华 李东生) (Z-Library)(OCR).txt"
-    file_path = "./pdf_out/教科书/数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).txt"
-    content_tree_path = (
-        "./pdf_out/教科书/数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).json"
-    )
-    app = ParseText(debug=True)
-    app.run(path=file_path)
+    # file_path = "./pdf_out/教科书/数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).txt"
+    # content_tree_path = (
+    #     "./pdf_out/教科书/数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).json"
+    # )
+    # file_path = "./pdf_out/商飞/系统支架结构设计规范.txt"
+    file_path = "./pdf_out/商飞/系统支架结构设计规范.txt"
+    content_tree_path = "./tmp"
+    out_path = "./tmp"
+    app = ParseText(file_path=file_path, rule=regular_rules_for_商飞, out_path=out_path, debug=True)
+    app.run()
     app.save_content_tree(content_tree_path)
+    # unit = app.get_unit_texts_from_content_tree()
+    # print(unit)
 
 
 if __name__ == "__main__":
