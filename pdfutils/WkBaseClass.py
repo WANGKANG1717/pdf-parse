@@ -17,15 +17,26 @@ class BaseClass:
         file_path: str = None,
         text: str = None,
         rule: RegularRules = None,
+        file_name: str = None,  # 可以不指定文件名，默认使用文件路径的文件名
         out_path=None,  # 输出目录
         debug=False,
         **kwargs,
     ):
+        """
+        :param file_path: 输入文件路径
+        :param file_name: 文件名
+        :param text: 输入文本
+        :param rule: 正则规则
+        :param out_path: 输出目录
+        :param debug: 是否开启调试模式
+        :param kwargs: 其他参数
+        """
         self.file_path = file_path
         self.text = text
         self.rule = rule
-        self.debug = debug
+        self.file_name = file_name
         self.out_path = out_path
+        self.debug = debug
         self.kwargs = kwargs
 
         if not self.file_path and not self.text:
@@ -44,15 +55,16 @@ class BaseClass:
             raise ValueError("file is not exist")
 
         self.dir_path = os.path.dirname(self.file_path) if self.file_path else "./tmp"
-        self.file_name = os.path.basename(self.file_path) if self.file_path else "unknown.pdf"
+        if not self.file_name:
+            self.file_name = os.path.basename(self.file_path) if self.file_path else "unknown.pdf"
         self.file_name_without_suffix = os.path.splitext(self.file_name)[0]
 
         self.verify_or_make_dir(self.dir_path)
         self.verify_or_make_dir(self.out_path)
 
-        print(self.file_name)
-        print(self.file_name_without_suffix)
-        print(self.dir_path)
+        print("file_name:", self.file_name)
+        print("file_name_without_suffix:", self.file_name_without_suffix)
+        print("dir_path:", self.dir_path)
 
     def run(self):
         pass
@@ -64,4 +76,4 @@ class BaseClass:
             os.makedirs(path)
 
     def __str__(self) -> str:
-        return f"BaseClass(file_path={self.file_path}, text={self.text}, rule={self.rule.get_rule_name()}, out_path={self.out_path}, debug={self.debug}, kwargs={self.kwargs})"
+        return f"BaseClass(file_path={self.file_path}, text={self.text}, rule={self.rule.get_rule_name()}, file_name={self.file_name}, out_path={self.out_path}, debug={self.debug}, kwargs={self.kwargs})"
