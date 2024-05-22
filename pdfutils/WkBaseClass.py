@@ -23,10 +23,10 @@ class BaseClass:
         **kwargs,
     ):
         """
-        :param file_path: 输入文件路径
-        :param file_name: 文件名
-        :param text: 输入文本
+        :param file_path: 输入文件路径 当text为空时，必须给定file_path，作为解析文件
+        :param text: 输入文本 当file_path为空时 必须给定text，作为解析内容
         :param rule: 正则规则
+        :param file_name: 文件名
         :param out_path: 输出目录
         :param debug: 是否开启调试模式
         :param kwargs: 其他参数
@@ -44,15 +44,15 @@ class BaseClass:
             raise ValueError("file_path and text cannot be None at the same time")
 
         if self.file_path and self.text:
-            log.warn("The file specified by the file_path will not be read when text is not None")
-
-        if not self.rule:
-            log.error("rule cannot be None")
-            raise ValueError("rule cannot be None")
+            log.error("file_path and text cannot be both given")
 
         if self.file_path and not os.path.exists(self.file_path):
             log.error("file is not exist")
             raise ValueError("file is not exist")
+
+        if not self.rule:
+            log.error("rule cannot be None")
+            raise ValueError("rule cannot be None")
 
         self.dir_path = os.path.dirname(self.file_path) if self.file_path else "./tmp"
         if not self.file_name:
