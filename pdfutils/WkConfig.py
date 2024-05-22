@@ -55,9 +55,11 @@ regular_rules_for_商飞 = RegularRules(
         r"(^\d+$)",
         r"(^目[ ]*次$)",
     ],  # 目录信息
-    match_image_names=[r"(图\d+ .+)"],  # 注意这里不要加^和$ 否则会出现找不到图片名称的问题
+    match_image_names=[
+        r"(图\d+[\d.-]*[ ]+.+)"
+    ],  # 注意这里不要加^和$ 否则会出现找不到图片名称的问题
     match_table_names=[
-        r"(表\d+[\d.-]*[ ]*[\u4e00-\u9fffa-zA-Z0-9()（）]+)",
+        r"(表\d+[\d.-]*[ ]+.+)",
     ],
     match_fix_titles=[
         {"before": r"(^\d+[ ]+.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
@@ -66,10 +68,10 @@ regular_rules_for_商飞 = RegularRules(
         {"before": r"(^.+)\s*[\n]*([.]{10,})\s*(\d+)\s*$", "after": r"\g<1> \g<2> \g<3>"},
     ],
     image_name_pos="bottom",
-    start_page=0,
+    start_page=2,
     pdf_type="auto",
-    image_style="",  # 为空则使用默认样式 # todo
-    image_name_style="",  # 为空则使用默认样式 # todo
+    image_style=None,  # 为空则使用默认样式 # todo
+    image_name_style=None,  # 为空则使用默认样式 # todo
 )
 
 # @Date  : 2024-03-27 16:55:44
