@@ -12,6 +12,9 @@ import os
 
 
 class BaseClass:
+    DEFAULT_PATH = "./tmp"
+    DEFAULT_FILE_NAME = "unknown.pdf"
+
     def __init__(
         self,
         file_path: str = None,
@@ -47,23 +50,29 @@ class BaseClass:
 
         if self.file_path and self.text:
             log.error("file_path and text cannot be both given")
+            raise ValueError("file_path and text cannot be both given")
 
         if self.file_path and not os.path.exists(self.file_path):
             log.error("file is not exist")
             raise ValueError("file is not exist")
 
+        if self.file_path and not self.file_path.endswith(".pdf"):
+            raise ValueError("file type is not pdf!")
+
         if not self.rule:
             log.error("rule cannot be None")
             raise ValueError("rule cannot be None")
 
-        self.dir_path = os.path.dirname(self.file_path) if self.file_path else "./tmp"
+        self.dir_path = os.path.dirname(self.file_path) if self.file_path else self.DEFAULT_PATH
         if not self.file_name:
-            self.file_name = os.path.basename(self.file_path) if self.file_path else "unknown.pdf"
+            self.file_name = (
+                os.path.basename(self.file_path) if self.file_path else self.DEFAULT_FILE_NAME
+            )
         self.file_name_without_suffix = os.path.splitext(self.file_name)[0]
 
-        if self.debug and not self.out_path:
-            log.error("out_path cannot be None when debug is True")
-            raise ValueError("out_path cannot be None when debug is True")
+        if not self.out_path:
+            log.warning("out_path will be set to default path:./tmp")
+            self.out_path = self.DEFAULT_PATH
 
         self.verify_or_make_dir(self.dir_path)
         self.verify_or_make_dir(self.out_path)
@@ -74,6 +83,7 @@ class BaseClass:
             print("dir_path:", self.dir_path)
 
     def run(self):
+        """需要重写"""
         pass
 
     def verify_or_make_dir(self, path: str):
