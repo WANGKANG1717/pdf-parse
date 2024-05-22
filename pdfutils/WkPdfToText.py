@@ -16,10 +16,10 @@ import uuid
 
 from pdfutils.WkLog_new import log
 from pdfutils.WkConfig import FAKE_URL
-from pdfutils.WkRegularRules import RegularRules
+from pdfutils.WkBaseClass import BaseClass
 
 
-class PdfToText:
+class PdfToText(BaseClass):
     # todo 由于page.toimage()导致的pdf尺寸不同，可能导致一些细微的差异，这里需要从长计议
     INVALID_IMG_WIDTH_GAP = 50  # 有效图片的最小宽度差
     INVALID_IMG_HEIGHT_GAP = 50  # 有效图片的最小宽度差
@@ -27,9 +27,6 @@ class PdfToText:
     IMAGE_MERGE_WIATH_GAP = 50  # 合并两张图片的最小距离宽度差
     IMAGE_MERGE_HEIGHT_GAP = 25  # 合并两张图片的最小距离高度差
     IMAGE_CONTAIN_GAP = 25  # 判断图片是否包含子图片的误差
-
-    INVALID_TABLE_WIDTH_GAP = 50  # 有效表格的最小宽度差
-    INVALID_TABLE_HEIGHT_GAP = 50  # 有效表格的最小宽度差
 
     # 用以替换文件名中的非法符号
     WINDOWS_RESERVED_SYMBOLS = {
@@ -43,100 +40,60 @@ class PdfToText:
         "|": "!",
     }
 
-    def __init__(
-        self,
-        file_path,
-        rule,
-        start_page=0,
-        extract_table_dir=None,
-        extract_image_dir=None,
-        debug=False,
-    ):
+    def __init__(self, **kwargs):
         """
-        pdf转txt类
-        :param file_path:需要提取的pdf根目录
-        :param start_page:开始页码
-        :param table_debugger_path:表格debugger目录
-        :param image_debugger_path:图片debugger目录
-        :param debug:是否开启debug模式
+        参数请查阅BaseClass
         """
-        self.file_path: str = file_path
-        self.start_page: int = start_page
-        self.extract_table_dir: str = extract_table_dir
-        self.extract_image_dir: str = extract_image_dir
-        self.rule: RegularRules = rule
-        self.debug = debug
-        self.page_nums = 0  # 总页数
+        super().__init__(**kwargs)
+        self.page_nums = 0  # 页数
 
-        if not os.path.exists(self.file_path) or not os.path.isfile(self.file_path):
-            raise Exception("文件不存在！")
-        if not self.file_path.endswith(".pdf"):
-            raise Exception("文件格式有误！")
+        # 图片提取目录 这里讲提取的图片和提取的表格图片存放到一个文件夹下，不再分开存放，并且将两个提取算法合并
+        if self.out_path:
+            self.extract_image_dir = os.path.join(self.out_path, "images")
+            self.verify_or_make_dir(self.extract_image_dir)
+        else:
+            self.extract_image_dir = None
 
-        if not self.rule:
-            raise Exception("规则不能为空！")
+        if not self.file_path:
+            raise ValueError("file_path cannot be empty")
 
-        self.file_name = os.path.basename(self.file_path)
-        self.file_name_without_ext = self.file_name.removesuffix(".pdf")
-
-        self.verify_or_make_dir(extract_table_dir)
-        self.verify_or_make_dir(extract_image_dir)
-
-    def run(self, out_text_path: str = None):
+    def run(self):
         """
         运行pdf转txt
-        :param out_text_path: 输出txt路径 如果不指定则默认不输出到txt文件
         :return: txt内容
         """
         with pdfplumber.open(self.file_path) as pdf:
             self.page_nums = len(pdf.pages)
             if self.debug:
-                log.info(f"{self.file_name_without_ext}：共{self.page_nums}页")
+                log.info(f"{self.file_name_without_suffix}：共{self.page_nums}页")
             text = ""
             for page in pdf.pages:
-                if page.page_number < self.start_page:
+                if page.page_number < self.rule.start_page:
                     continue
                 if self.debug:
                     log.info(f"正在处理第{page.page_number}页")
                 # 文本提取
                 current_page_text = page.extract_text()
                 ######## 表格提取 ########
-                table_id_dict = self.extract_tables(page)
-                text += self.insert_table_into_text(table_id_dict, current_page_text) + "\n"
+                name_url_dict = self.extract_images(
+                    page, type="table", name_rule=self.rule.get_match_table_names()
+                )
+                text += self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
                 ######## 图片提取 #########
-                name_url_dict = self.extract_images(page)
-                if not name_url_dict:
-                    text += current_page_text + "\n"
-                else:
-                    # print(name_url_dict)
-                    text += self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
+                name_url_dict = self.extract_images(
+                    page, type="image", name_rule=self.rule.get_match_image_names()
+                )
+                text += self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
 
-            if out_text_path:
-                self.verify_or_make_dir(out_text_path)
-                with open(out_text_path, "w", encoding="utf-8") as f:
+            if self.debug:
+                with open(
+                    os.path.join(self.out_path, f"{self.file_name_without_suffix}.txt"),
+                    "w",
+                    encoding="utf-8",
+                ) as f:
                     f.write(text)
-
+            self.text = text
             return text
-
-    def insert_table_into_text(self, name_url_dict: dict, text: str) -> str:
-        """
-        将图片插入到文本中
-        :param name_url_dict: 图片名称-图片url 字典
-        :param text: 当前页的文本内容
-        :return: 插入图片后的文本内容
-        """
-        for name, table_id in name_url_dict.items():
-            html_name = self.generate_name_html(name)
-            html_table = self.generate_image_html(self.generate_image_url(table_id))
-            html = html_table + "\n" + html_name + "\n"
-
-            text += "\n" + html + "\n"
-            # if name.startswith("unknow_table_name_"):
-            #     text += "\n" + html_table + "\n"
-            # else:
-            #     text = text.replace(name, html, 1)
-
-        return text
 
     def insert_image_into_text(self, name_url_dict: dict, text: str) -> str:
         """
@@ -150,8 +107,8 @@ class PdfToText:
             html_img = self.generate_image_html(self.generate_image_url(image_id))
             html = html_img + "\n" + html_name + "\n"
 
-            if name.startswith("unknow_image_name_"):
-                text += "\n" + html_img + "\n"
+            if text.find(name) == -1:
+                text += "\n" + html + "\n"
             else:
                 text = text.replace(name, html, 1)
 
@@ -164,54 +121,12 @@ class PdfToText:
         """
         return self.page_nums
 
-    def extract_tables(self, page: Page) -> dict:
-        try:
-            if not self.extract_table_dir:
-                return {}
-
-            tables = page.find_tables()
-            if not tables:
-                return {}
-
-            table_bboxs = self.filter_valid_tables(tables, page)
-
-            if not table_bboxs:
-                return {}
-
-            if self.debug:
-                img = page.to_image()
-                for table_bbox in table_bboxs:
-                    # print(table_bbox)
-                    img.draw_rects(
-                        [
-                            (
-                                table_bbox["x0"],
-                                table_bbox["top"],
-                                table_bbox["x1"],
-                                table_bbox["bottom"],
-                            )
-                        ]
-                    )
-                self.save_table_file(
-                    img,
-                    f"{self.file_name_without_ext}_extract_tables_{page.page_number}.png",
-                )
-
-            table_id_dict = {}
-            for idx, table_bbox in enumerate(table_bboxs):
-                table_id = self.crop_save_table_file_from_page(page, table_bbox)
-                table_id_dict.update({f"表格{idx+1}": table_id})
-
-            return table_id_dict
-        except:
-            log.error(traceback.format_exc())
-            return {}
-
-    def filter_valid_tables(self, tables: list[Table], page: Page):
+    def filter_valid_tables(self, page: Page):
         res_tables = []
         page_box = page.bbox
         if self.debug:
             img = page.to_image()
+        tables = page.find_tables()
         for table_ in tables:
             table = {}
             table["x0"] = table_.bbox[0] if table_.bbox[0] >= page_box[0] else page_box[0]
@@ -233,11 +148,11 @@ class PdfToText:
         if self.debug:
             self.save_img_file(
                 img,
-                f"{self.file_name_without_ext}_filter_invalid_tables_{page.page_number}_{self.get_random_str_num_of_n(5)}.png",
+                f"{self.file_name_without_suffix}_filter_invalid_tables_{page.page_number}.png",
             )
         return res_tables
 
-    def extract_images(self, page: Page) -> dict[str, str]:
+    def extract_images(self, page: Page, type: str, name_rule: list) -> dict[str, str]:
         """
         解决将一张图片图片截取成多张图片问题的解决办法：
         1. 分别获取每张图片的名字
@@ -245,18 +160,24 @@ class PdfToText:
         这里采用的方法是，如果发现一张图片被识别为多张图片，则程序会采用一定的拼接策略将多张疑似为一张的图片进行拼接，然后再进行下面的步骤
         """
         try:
-            if not self.extract_image_dir or not page.images:
+            if not self.extract_image_dir:
                 return {}
 
-            img = page.to_image()
+            if type == "table":
+                if not page.find_tables():
+                    return {}
+            elif type == "image":
+                if not page.images:
+                    return {}
 
             # 可能存在将一张图片识别为多张图片的情况，需要收送合并
-            name_image_dict = self.get_name_image_dict_from_page(page)
+            name_image_dict = self.get_name_image_dict_from_page(page, type, name_rule)
 
             if not name_image_dict:
                 return {}
 
             if self.debug:
+                img = page.to_image()
                 for image_bbox in name_image_dict.values():
                     # print(image_bbox)
                     img.draw_rects(
@@ -271,7 +192,7 @@ class PdfToText:
                     )
                 self.save_img_file(
                     img,
-                    f"{self.file_name_without_ext}_extract_images_{page.page_number}.png",
+                    f"{self.file_name_without_suffix}_extract_images_{page.page_number}.png",
                 )
 
             # 裁剪图片并保存
@@ -301,31 +222,29 @@ class PdfToText:
         )
         return image_id
 
-    def crop_save_table_file_from_page(self, page: Page, table: dict) -> str:
-        """
-        裁剪图片并保存
-        """
-        crop_page = page.crop((table["x0"], table["top"], table["x1"], table["bottom"]))
-        table_id = str(uuid.uuid1()).replace("-", "")
-        self.save_table_file(
-            crop_page.to_image(),
-            f"{table_id}.png",
-        )
-        return table_id
-
     def generate_image_url(self, image_id):
         return f"{FAKE_URL}/{image_id}.png"
 
     def generate_image_html(self, image_url):
-        return f'<div style="text-align: center"><img src="{image_url}"/></div>'
+        if self.rule.get_image_style():
+            return f'<div style="{self.rule.get_image_style()}"><img src="{image_url}"/></div>'
+        else:
+            return f'<div style="text-align: center"><img src="{image_url}"/></div>'
 
     def generate_name_html(self, name):
-        return f'<div style="width: 100%; text-align: center">{name}</div>'
+        if self.rule.get_image_name_style():
+            return f'<div style="{self.rule.get_image_name_style()}">{name}</div>'
+        else:
+            return f'<div style="width: 100%; text-align: center">{name}</div>'
 
     # todo 算法和名字一一对应算法需要继续完善
-    def get_name_image_dict_from_page(self, page: Page) -> dict[str, str]:
+    def get_name_image_dict_from_page(
+        self, page: Page, type: str, name_rule: list
+    ) -> dict[str, str]:
         """
         :param page: 需要提取的page对象
+        :param type: 图片类型，table或image
+        :param name_rule: 图片名称匹配规则
         :return: 名称-图片 列表
 
         算法设计思想：
@@ -333,7 +252,11 @@ class PdfToText:
         2. 由于图片和图片名称是从左向右，从上到下解析，并且，一般来说图片名称上方的一排都是归属于一张图片
            所以可以从图片名称的坐标入手，合并图片坐标
         """
-        images = self.filter_valid_images(page)
+        if type == "table":
+            images = self.filter_valid_tables(page)
+        elif type == "image":
+            images = self.filter_valid_images(page)
+
         if self.debug:
             log.warn("images before merge:")
             for image in images:
@@ -348,7 +271,7 @@ class PdfToText:
         if not images:
             return {}
 
-        raw_image_names = self.get_image_names_from_page(page)
+        raw_image_names = self.get_image_names_from_page(page, name_rule)
         name_image_dict = {}
 
         if not raw_image_names:
@@ -362,10 +285,14 @@ class PdfToText:
                 img.draw_rects([(image["x0"], image["top"], image["x1"], image["bottom"])])
             self.save_img_file(
                 img,
-                img_name=f"{self.file_name_without_ext}_merge_images_{page.page_number}.png",
+                f"{self.file_name_without_suffix}_merge_images_{page.page_number}.png",
             )
 
-        image_name_pos = self.rule.get_image_name_pos()
+        if type == "table":
+            image_name_pos = self.rule.get_table_name_pos()
+        elif type == "image":
+            image_name_pos = self.rule.get_image_name_pos()
+
         for name in raw_image_names:
             # 匹配图片名称
             tmp_name_image_dict = self.link_name_and_image(name, images, image_name_pos)
@@ -378,13 +305,7 @@ class PdfToText:
             log.info(f"images: {images}")
 
         for image in images:
-            name_image_dict.update(
-                {
-                    f"unknow_image_name_{self.get_random_str_num_of_n(10)}": self.merge_images_coordinate(
-                        [image]
-                    )
-                }
-            )
+            name_image_dict.update({f"unknow_image_name_{self.get_random_str_num_of_n(10)}": image})
 
         if self.debug:
             log.info(f"name_image_dict -- after: {name_image_dict}")
@@ -482,10 +403,11 @@ class PdfToText:
             return {}
 
         images.remove(tmp_image)
-        log.debug(f"{tmp_image}")
+        if self.debug:
+            log.debug(f"{tmp_image}")
         return {name["text"]: tmp_image}
 
-    def get_image_names_from_page(self, page: Page):
+    def get_image_names_from_page(self, page: Page, name_rule: list):
         """
         获得图片名称
         :param page: 需要提取的page对象
@@ -495,14 +417,17 @@ class PdfToText:
             return []
 
         image_names = []
-        match_rules_for_image = self.rule.get_match_image_names()
-        for match_rule in match_rules_for_image:
+        for match_rule in name_rule:
             names = page.search(match_rule)
             image_names.extend(self.get_important_attr(names))
-        log.debug(f"image_names: {image_names}")
-        if not image_names:
-            if self.debug:
+
+        if self.debug:
+            if not image_names:
                 log.info(f"未找到图片名称")
+            else:
+                log.debug(f"image_names: {image_names}")
+
+        if not image_names:
             return []
 
         return image_names
@@ -550,11 +475,12 @@ class PdfToText:
         res_images = []
         if self.debug:
             img = page.to_image()
-        for image in images:
-            image["x0"] = image["x0"] if image["x0"] >= page_box[0] else page_box[0]
-            image["top"] = image["top"] if image["top"] >= page_box[1] else page_box[1]
-            image["x1"] = image["x1"] if image["x1"] <= page_box[2] else page_box[2]
-            image["bottom"] = image["bottom"] if image["bottom"] <= page_box[3] else page_box[3]
+        for image_ in images:
+            image = {}
+            image["x0"] = image_["x0"] if image_["x0"] >= page_box[0] else page_box[0]
+            image["top"] = image_["top"] if image_["top"] >= page_box[1] else page_box[1]
+            image["x1"] = image_["x1"] if image_["x1"] <= page_box[2] else page_box[2]
+            image["bottom"] = image_["bottom"] if image_["bottom"] <= page_box[3] else page_box[3]
             if (
                 abs(image["top"] - image["bottom"]) <= self.INVALID_IMG_HEIGHT_GAP  # 图片高度过小
                 or abs(image["x0"] - image["x1"]) <= self.INVALID_IMG_WIDTH_GAP  # 图片宽度过小
@@ -570,7 +496,7 @@ class PdfToText:
         if self.debug:
             self.save_img_file(
                 img,
-                f"{self.file_name_without_ext}_filter_invalid_images_{page.page_number}_{self.get_random_str_num_of_n(5)}.png",
+                f"{self.file_name_without_suffix}_filter_invalid_images_{page.page_number}.png",
             )
         return res_images
 
@@ -599,27 +525,11 @@ class PdfToText:
             res += str(random.randint(0, 9))
         return res
 
-    def verify_or_make_dir(self, path: str):
-        if not path:
-            return
-        dirname = os.path.dirname(path)
-        if not os.path.exists(dirname):
-            os.makedirs(dirname)
-
-    def save_img_file(self, img, img_name):
+    def save_img_file(self, img, name):
         img.save(
             os.path.join(
                 self.extract_image_dir,
-                self.get_valid_file_str(img_name),
-            ),
-            format="PNG",
-        )
-
-    def save_table_file(self, img, table_name):
-        img.save(
-            os.path.join(
-                self.extract_table_dir,
-                self.get_valid_file_str(table_name),
+                self.get_valid_file_str(name),
             ),
             format="PNG",
         )
