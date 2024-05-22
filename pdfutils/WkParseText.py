@@ -12,13 +12,12 @@ import sys
 
 from pdfutils.WkLog_new import log
 from pdfutils.WkFormatText import FormatText
-from pdfutils.WkConfig import REGULAR_RULES
+from pdfutils.WkBaseClass import BaseClass
 
 log.time_format = "%Y-%m-%d %H:%M:%S"
 
 
-class ParseText:
-    REGULAR_RULES_FOR_TITLES = []  # 根据REGULAR_RULES中的规则对象进行变化
+class ParseText(BaseClass):
     NUM_MAP = {
         "零": 0,
         "一": 1,
@@ -33,74 +32,21 @@ class ParseText:
         "十": 10,
     }
 
-    def __init__(
-        self,
-        debug=False,
-    ) -> None:
+    def __init__(self, **kwargs) -> None:
         """
-        :param debug: 是否开启调试模式，默认关闭
+        参数请查阅BaseClass
         """
+        super().__init__(**kwargs)
+        self.fromat_text = FormatText(**kwargs)
+        self.content_tree = None
 
-        self.debug = debug
-        self.raw_text = None
-        self.text = None
-        self.path = None
-        self.file_name = None
-        self.file_name_without_ext = None
-
-        # @Date   : 2024-03-27 17:13:57
-        # @Author : WANGKANG
-        # @Brief  : 下面是最优正则算法的关键变量
-        self.max_level = -1  # 最大层级 层级越高，代表匹配效果越好
-        self.tmp_max_level = -1  # 临时最优层级
-        self.best_rule = None  # 最佳匹配规则
-        self.best_level_num = []  # 每一层级，正则匹配到的数量
-        self.tmp_level_num = []  # 临时层级，正则匹配到的数量
-        self.best_content_tree = {}  # 最佳匹配的树结构
-        self.tmp_content_tree = {}  # 使用字典构建的树结构
-
-        self.unit_texts = None  # 单元文本列表
-
-        self.fromat_text = FormatText(debug=debug)
-
-    def run(self, path=None, text=None, file_name_without_ext="unknown", tmp_out_dir="./tmp/"):
-        """
-        运行解析器，解析txt文本内容，并返回解析结果
-        :param path: 待解析的txt文件路径
-        :param text: 待解析的txt文本内容，优先级高于path
-        :param file_name_without_ext: 文件名（不含扩展名）当path为空时，使用该参数作为文件名
-        :param tmp_out_dir: 临时输出目录
-        """
-        if not path and not text:
-            log.error("请指定待解析的txt文件路径或文本内容")
-            return
-
-        if path:
-            self.path = path
-            self.text = self.read_text()
-            self.raw_text = self.text
-            if file_name_without_ext != "unknown":  # 如果指定了文件名，则使用指定的文件名
-                self.file_name = file_name_without_ext + ".txt"
-            else:  # 否则使用文件路径的最后一部分作为文件名
-                self.file_name = os.path.basename(path)
-            self.file_name_without_ext = self.file_name.split(".")[0]
-        elif text:
-            self.text = text
-            self.raw_text = text
-            if not file_name_without_ext:
-                log.warn("未指定文件名，使用默认文件名: unknown.txt")
-            self.file_name = file_name_without_ext + ".txt"
-            self.file_name_without_ext = file_name_without_ext
-        self.tmp_out_dir = tmp_out_dir
-
-        if self.debug:
-            self.verify_or_make_dir(tmp_out_dir)
-
-        self.parseText()
-        self.get_unit_texts_from_content_tree()
+    def run(self):
+        self.content_tree = self.parseText()
+        return self.content_tree
+        # self.get_unit_texts_from_content_tree(self.content_tree)
 
     def get_content_tree(self):
-        return self.best_content_tree
+        return self.content_tree
 
     def get_unit_texts(self):
         return self.unit_texts
@@ -108,8 +54,10 @@ class ParseText:
     def save_content_tree(self, path):
         self.verify_or_make_dir(path)
         json.dump(
-            self.best_content_tree,
-            open(path, "w", encoding="utf-8"),
+            self.content_tree,
+            open(
+                os.path.join(path, self.file_name_without_suffix + ".json"), "w", encoding="utf-8"
+            ),
             ensure_ascii=False,
         )
 
@@ -119,89 +67,31 @@ class ParseText:
             for unit_text in self.unit_texts:
                 f.write(unit_text + "\n")
 
-    def verify_or_make_dir(self, path: str):
-        if not path:
-            raise Exception("路径为空")
-        dirname = os.path.dirname(path)
-        if not os.path.exists(dirname):
-            os.makedirs(dirname)
-
-    def read_text(self):
-        with open(self.path, "r", encoding="utf-8") as f:
-            text = f.read()
-        return text
-
-    def parseText(self):
-        self.text = self.fromat_text.run(text=self.text)
+    def parseText(self) -> dict:
+        self.text = self.fromat_text.run()
         if self.debug:
             with open(
-                os.path.join(self.tmp_out_dir, self.file_name_without_ext + "_formatted.txt"),
+                os.path.join(self.out_path, self.file_name_without_suffix + "_formatted.txt"),
                 "w",
                 encoding="utf-8",
             ) as f:
                 f.write(self.text)
 
-        # todo 设计算法寻找最优规则
-        self.reset_tmp_vars()
-        for rule in REGULAR_RULES:
-            self.REGULAR_RULES_FOR_TITLES = rule.get_match_titles()
-            if self.debug:
-                log.info(f"match_rule_name: {rule.get_rule_name()}")
-            self.tmp_content_tree = {
-                self.file_name_without_ext: self.parse_text_recursion(
-                    self.text, self.file_name_without_ext, 1
-                )
-            }
-            if self.tmp_max_level > self.max_level:
-                self.update_best_vars(rule)
-            elif self.tmp_max_level == self.max_level:  # 最大层级相同
-                if self.debug:
-                    log.info(
-                        f"best_level_num: {self.best_level_num} rule_name: {self.best_rule.get_rule_name()}"
-                    )
-                    log.info(
-                        f"tmp_level_num: {self.tmp_level_num} rule_name: {rule.get_rule_name()}"
-                    )
-
-                if len(self.tmp_level_num) > len(self.best_level_num):  # 选择匹配次数多的
-                    self.update_best_vars(rule)
-                elif len(self.tmp_level_num) == len(self.best_level_num):  # 匹配次数相同
-                    for i in range(min(len(self.tmp_level_num), len(self.best_level_num))):
-                        if self.tmp_level_num[i] > self.best_level_num[i]:
-                            self.update_best_vars(rule)
-                            break
-
-            # 重置临时变量
-            self.reset_tmp_vars()
-
-        if self.debug:
-            log.info("=========================================================")
-            log.info(f"best_rule_name: {self.best_rule.get_rule_name()}")
-            log.info(f"max_level: {self.max_level}")
-            log.info("=========================================================")
-        # self.tmp_content_tree = self.parse_text_recursion(self.text, self.file_name_without_ext, 1)
-
-    def reset_tmp_vars(self):
-        self.tmp_max_level = -1
-        self.tmp_level_num = []
-        self.tmp_content_tree = {}
-
-    def update_best_vars(self, rule):
-        self.max_level = self.tmp_max_level
-        self.best_rule = rule
-        self.best_content_tree = self.tmp_content_tree
-        self.best_level_num = self.tmp_level_num
+        content_tree = {
+            self.file_name_without_suffix: self.parse_text_recursion(
+                self.text, self.file_name_without_suffix, 1
+            )
+        }
+        return content_tree
 
     def get_match_titles_of_level_n(self, text, n):
-        # todo 完善选择最佳正则机制
-        if n > len(self.REGULAR_RULES_FOR_TITLES):  # 超出最大层级
-            return []
+        if n > len(self.rule.get_match_titles()):  # 超出最大层级
+            return ""
 
-        match_rule = self.REGULAR_RULES_FOR_TITLES[n - 1]
+        match_rule = self.rule.get_match_titles()[n - 1]
         titles = re.findall(match_rule, text, re.M)
 
         if titles:
-            self.tmp_level_num.append(len(titles))
             if self.debug:
                 log.info(f"match_rule: {match_rule}")
                 log.info(f"not filtered titles of level {n}: {titles}")
@@ -216,10 +106,12 @@ class ParseText:
         过滤掉不符合要求的标题
         这里的过滤条件是标题序号连续性，后续可以考虑其他因素
 
-        # 设想方法：提取标题的序号，并进行排序
-        # 下面试几个例子
-        # ["1 a", "2 b", "3 c", "2 d", "4 e"] -> ["1 a", "2 b", "3 c", "4 e"]
-        # ["1.1 a", "1.2 b", "1.3 c", "1.2 d", "1.4 e"] -> ["1.1 a", "1.2 b", "1.3 c", "1.4 e"]
+        ```
+        设想方法：提取标题的序号，并进行排序
+        下面试几个例子
+        ["1 a", "2 b", "3 c", "2 d", "4 e"] -> ["1 a", "2 b", "3 c", "4 e"]
+        ["1.1 a", "1.2 b", "1.3 c", "1.2 d", "1.4 e"] -> ["1.1 a", "1.2 b", "1.3 c", "1.4 e"]
+        ```
         """
         filtered_titles = []
         pre_index = -1
@@ -243,12 +135,8 @@ class ParseText:
         sub_titles = self.get_match_titles_of_level_n(text, level)
 
         if not sub_titles:  # 说明没有找到标题，直接返回内容
-            # todo 这里是递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
-            # 需要一个文本格式化模块
-            # return re.sub("\n[\n ]*", "", text, flags=re.M)
-            if level > self.tmp_max_level:
-                self.tmp_max_level = level
-            return text
+            # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
+            return re.sub("\n[\n ]*", "", text, flags=re.M)
 
         if self.debug:
             log.info(f"level{level} - {cur_title}: {sub_titles}")
@@ -262,7 +150,7 @@ class ParseText:
                     title_content[title], title, level + 1
                 )
             tmp_tree = [
-                # todo 这里是递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
+                # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
                 # 需要一个文本格式化模块
                 re.sub("\n[\n ]*", "", redundant_content, flags=re.M),
                 tmp_tree__,
@@ -317,17 +205,20 @@ class ParseText:
         return num
 
     def get_unit_texts_from_content_tree(
-        self, max_content_length=200, alignment_strategy="down", split_char="|"
-    ):
+        self, content_tree=None, max_content_length=200, alignment_strategy="down", split_char="|"
+    ) -> list[str]:
         """
         得到可以直接存入数据库中的一级单位文本
         :param max_content_length:最大内容长度（除标题）
         :param alignment_strategy:对齐策略，up:向上对齐 down:向下对齐
         :param split_char:分割符
         """
+        if not content_tree:
+            content_tree = self.get_content_tree()
         self.unit_texts = self._get_unit_texts_from_content_tree(
-            self.best_content_tree, max_content_length, alignment_strategy, split_char
+            content_tree, max_content_length, alignment_strategy, split_char
         )
+        return self.unit_texts
 
     def _get_unit_texts_from_content_tree(
         self, content, max_content_length, alignment_strategy, split_char
@@ -394,6 +285,3 @@ class ParseText:
         # print(res)
         # self.debugger()
         return res
-
-    def debugger(self):
-        input("输入任意键继续：")
