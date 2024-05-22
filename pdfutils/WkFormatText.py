@@ -15,6 +15,9 @@ from pdfutils.WkBaseClass import BaseClass
 # todo: 使用大模型进行文本格式化
 class FormatText(BaseClass):
     def __init__(self, **kwargs):
+        """
+        参数请查阅BaseClass
+        """
         super().__init__(**kwargs)
 
     def run(self) -> str:
@@ -73,7 +76,7 @@ class FormatText(BaseClass):
             text = re.sub(rule["before"], rule["after"], text, flags=re.M)
         if self.debug:
             with open(
-                os.path.join(self.debug_path, f"{self.rule.get_rule_name()}_fix_title.txt"), "w"
+                os.path.join(self.out_path, f"{self.rule.get_rule_name()}_fix_title.txt"), "w"
             ) as f:
                 f.write(text)
         return text
