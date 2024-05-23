@@ -8,14 +8,17 @@
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
 from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
+from pdfutils.WkConfig import *
 import time
 
 # from pdfutils.WkParseText import ParseText
 
 if __name__ == "__main__":
-    file_path = "./pdf/教科书/数据库系统概论.pdf"
+    file_path = "./pdf/商飞/后缘口盖结构设计规范.pdf"
     start_time = time.time()
-    app = PdfToTextByOcr(pdf_path=file_path, debug=True)
+    app = PdfToTextByOcr(
+        save_image=True, file_path=file_path, rule=regular_rules_for_商飞, debug=True
+    )
     res = app.run()
     end_time = time.time()
     print("耗时：", end_time - start_time)
