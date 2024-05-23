@@ -57,6 +57,9 @@ class PdfToText(BaseClass):
         if not self.file_path:
             raise ValueError("file_path cannot be empty")
 
+        if self.file_path and not self.file_path.endswith(".pdf"):
+            raise ValueError("file type is not pdf!")
+
     def run(self):
         """
         运行pdf转txt
