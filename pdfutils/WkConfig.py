@@ -209,6 +209,20 @@ regular_rules_for_软件工程 = RegularRules(
     start_page=0,
 )
 
+regular_rules_for_江西省人民政府 = RegularRules(
+    rule_name="江西省人民政府",
+    match_titles=[
+        r"(^[零一二三四五六七八九十 ]+[、.]+[ ]*.+$)",
+        r"(^[(（]{1}[零一二三四五六七八九十 ]+[）)]{1}[ ]*.+$)",  # 2级标题
+        r"(^\d+[.]{1}.+。)",  # 3级标题
+    ],
+    match_redundancy=[
+        r"(^[一 -]+[\d ]+[一 -]$)",
+    ],
+    match_fix_titles=[],
+    start_page=0,
+)
+
 REGULAR_RULES: list[RegularRules] = [
     regular_rules_for_商飞,
     regular_rules_for_联想1,
@@ -216,4 +230,5 @@ REGULAR_RULES: list[RegularRules] = [
     regular_rules_for_八年集上册物理,
     regular_rules_for_数据库系统概论,
     regular_rules_for_软件工程,
+    regular_rules_for_江西省人民政府,
 ]
