@@ -103,6 +103,9 @@ class PdfToImage:
         draw = self.get_draw(page_number)
         draw.arc(xy, start=start, end=end, fill=line_color)
 
+    def get_images(self):
+        return self.images
+
     def width(self):
         return self.images[0].width
 
