@@ -1,31 +1,57 @@
 import pymupdf
-from pdfutils.WkConfig import REGULAR_RULES
 from pdfutils.WkRegularRules import RegularRules
 from pdfutils.WkFormatText import FormatText
+from pdfutils.WkBaseClass import BaseClass
 import re
 from pdfutils.WkLog_new import log
 import os
 
 
-class SelectBestRegularRules:
-    def __init__(self, pdf_path, rules: list[RegularRules] = REGULAR_RULES, debug=False):
-        self.pdf_path = pdf_path
-        self.rules = rules
-        self.source_text = ""
-        self.debug = debug
-        self.pdf_name = os.path.basename(pdf_path)
-        self.pdf_name_no_ext = os.path.splitext(self.pdf_name)[0]
-        self.dir_name = os.path.dirname(pdf_path)
+class SelectBestRegularRules(BaseClass):
+    MinTextNumPerPage = 10  # 最小的文本页数 用来判断pdf类型
 
-    def get_source_text(self):
-        doc = pymupdf.open(self.pdf_path)
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.page_nums = 0
+
+        if not self.rules:
+            log.error("No rules provided")
+            raise ValueError("No rules provided")
+
+    def pdf_to_text_normal(self, file_path) -> str:
+        doc = pymupdf.open(file_path)
+        self.page_nums = doc.page_count
+        log.warn(f"pdf page nums: {self.page_nums}")
+
         text = ""
         for page in doc:
             text += page.get_text()
         return text
 
+    def pdf_to_text_by_ocr(self, file_path) -> str:
+        from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
+
+        text = PdfToTextByOcr(file_path=file_path, debug=self.debug, need_rule=False).run()
+        return text
+
+    def get_source_text(self):
+        """
+        为了节省io开销，仅仅使用一次读取搞定文本的问题
+        """
+        log.warn("自动识别pdf类型中。。。。")
+        text = self.pdf_to_text_normal(self.file_path)
+        if (
+            text.strip().replace(" ", "") == ""
+            or len(text.strip().replace(" ", "")) < self.MinTextNumPerPage * self.page_nums
+        ):
+            log.warn("自动识别pdf类型为ocr")
+            text = self.pdf_to_text_by_ocr(self.file_path)
+        else:
+            log.warn("自动识别pdf类型为normal")
+        return text
+
     def get_format_text(self, text: str, rule: RegularRules):
-        return FormatText(rule, debug=self.debug).run(text=text)
+        return FormatText(text=text, rule=rule, debug=self.debug).run()
 
     def get_match_title_res(self, text: str, rule: RegularRules):
         nums = []
@@ -55,27 +81,26 @@ class SelectBestRegularRules:
             index -= 1
         return arr[: index + 1]
 
-    def run(self, debug_out_path="./tmp"):
-        if not os.path.exists(debug_out_path):
-            os.makedirs(debug_out_path)
-
+    def run(self):
         self.source_text = self.get_source_text()
-        if self.debug:
-            with open(
-                os.path.join(debug_out_path, f"{self.pdf_name_no_ext}_source_text.txt"),
-                "w",
-                encoding="utf-8",
-            ) as f:
-                f.write(self.source_text)
+
         match_res_list: list[dict] = []
         for idx, rule in enumerate(self.rules):
             print(rule.get_rule_name())
+            if self.debug:
+                with open(
+                    os.path.join(self.out_path, f"{self.file_name_without_suffix}_source_text.txt"),
+                    "w",
+                    encoding="utf-8",
+                ) as f:
+                    f.write(self.source_text)
             text_format = self.get_format_text(self.source_text, rule)
 
             if self.debug:
                 with open(
                     os.path.join(
-                        debug_out_path, f"{self.pdf_name_no_ext}_format_{rule.get_rule_name()}.txt"
+                        self.out_path,
+                        f"{self.file_name_without_suffix}_format_{rule.get_rule_name()}.txt",
                     ),
                     "w",
                     encoding="utf-8",
@@ -108,51 +133,6 @@ class SelectBestRegularRules:
             ],
         )
         log.info(f"Best rule is {best_rule['rule_name']}")
+        log.info(f"best_rule: {best_rule}")
 
-        return best_rule
-
-
-[
-    {
-        "rule_idx": 0,
-        "rule_name": "商飞正则规则",
-        "match_titles": [22, 22, 1],
-        "match_image_names": 20,
-        "match_table_names": 3,
-    },
-    {
-        "rule_idx": 1,
-        "rule_name": "联想正则规则1",
-        "match_titles": [0, 44, 1],
-        "match_image_names": 0,
-        "match_table_names": 0,
-    },
-    {
-        "rule_idx": 2,
-        "rule_name": "联想正则规则2",
-        "match_titles": [0, 44, 1],
-        "match_image_names": 0,
-        "match_table_names": 0,
-    },
-    {
-        "rule_idx": 3,
-        "rule_name": "八年集上册物理",
-        "match_titles": [],
-        "match_image_names": 0,
-        "match_table_names": 0,
-    },
-    {
-        "rule_idx": 4,
-        "rule_name": "数据库系统概论",
-        "match_titles": [0, 44, 1],
-        "match_image_names": 0,
-        "match_table_names": 0,
-    },
-    {
-        "rule_idx": 5,
-        "rule_name": "软件工程",
-        "match_titles": [0, 44, 1],
-        "match_image_names": 0,
-        "match_table_names": 0,
-    },
-]
+        return self.rules[best_rule.get("rule_idx")]
