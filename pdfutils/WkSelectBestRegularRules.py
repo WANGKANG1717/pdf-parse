@@ -75,18 +75,33 @@ class SelectBestRegularRules(BaseClass):
             total_num += len(re.findall(match_table_name, text, re.M))
         return total_num
 
-    def remove_trailing_zeros(self, arr):
-        index = len(arr) - 1
-        while index >= 0 and arr[index] == 0:
-            index -= 1
-        return arr[: index + 1]
+    def remove_right_zeros(self, arr):
+        """
+        用来移除右边的0
+        """
+        right = len(arr) - 1
+        while right >= 0 and arr[right] == 0:
+            right -= 1
+        return arr[: right + 1]
+
+    def remove_both_sides_zeros(self, arr):
+        """
+        用来移除两边的0
+        """
+        right = len(arr) - 1
+        while right >= 0 and arr[right] == 0:
+            right -= 1
+        left = 0
+        while left < len(arr) and arr[left] == 0:
+            left += 1
+        return arr[left : right + 1]
 
     def run(self):
         self.source_text = self.get_source_text()
 
         match_res_list: list[dict] = []
         for idx, rule in enumerate(self.rules):
-            print(rule.get_rule_name())
+            log.debug(rule.get_rule_name())
             if self.debug:
                 with open(
                     os.path.join(self.out_path, f"{self.file_name_without_suffix}_source_text.txt"),
@@ -108,7 +123,8 @@ class SelectBestRegularRules(BaseClass):
                     f.write(text_format)
 
             res_match_titles = self.get_match_title_res(text_format, rule)
-            res_match_titles = self.remove_trailing_zeros(res_match_titles)
+            res_match_titles = self.remove_right_zeros(res_match_titles)
+            res_level = len(self.remove_both_sides_zeros(res_match_titles))
             res_match_image_names = self.get_match_image_names(text_format, rule)
             res_match_table_names = self.get_match_table_names(text_format, rule)
 
@@ -116,6 +132,7 @@ class SelectBestRegularRules(BaseClass):
                 {
                     "rule_idx": idx,
                     "rule_name": rule.get_rule_name(),
+                    "res_level": res_level,
                     "match_titles": res_match_titles,
                     "match_image_names": res_match_image_names,
                     "match_table_names": res_match_table_names,
@@ -126,13 +143,16 @@ class SelectBestRegularRules(BaseClass):
         best_rule = max(
             match_res_list,
             key=lambda x: [
-                len(x["match_titles"]),
+                x["res_level"],
                 x["match_titles"],
                 x["match_image_names"],
                 x["match_table_names"],
             ],
         )
         log.info(f"Best rule is {best_rule['rule_name']}")
+        if self.debug:
+            for res in match_res_list:
+                print(res)
         log.info(f"best_rule: {best_rule}")
 
         return self.rules[best_rule.get("rule_idx")]
