@@ -120,3 +120,6 @@ class RegularRules:
 
     def get_image_name_style(self):
         return self.image_name_style
+
+    def __str__(self) -> str:
+        return f"RegularRules(rule_name={self.rule_name})"
