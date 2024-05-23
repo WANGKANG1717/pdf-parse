@@ -22,6 +22,8 @@ class BaseClass:
         rule: RegularRules = None,
         file_name: str = None,  # 可以不指定文件名，默认使用文件路径的文件名
         out_path=None,  # 输出目录
+        need_rule=True,  # 是否需要正则规则
+        rules: list[RegularRules] = None,  # 正则规则组 最优正则匹配算法需要用
         debug=False,
         **kwargs,
     ):
@@ -44,6 +46,8 @@ class BaseClass:
         self.out_path = out_path
         self.debug = debug
         self.show_detail = False
+        self.need_rule = need_rule
+        self.rules = rules
         self.kwargs = kwargs
 
         if not self.file_path and not self.text:
@@ -58,7 +62,7 @@ class BaseClass:
             log.error("file is not exist")
             raise ValueError("file is not exist")
 
-        if not self.rule:
+        if self.need_rule and not self.rule:
             log.error("rule cannot be None")
             raise ValueError("rule cannot be None")
 
