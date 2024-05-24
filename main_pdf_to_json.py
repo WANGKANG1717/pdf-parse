@@ -21,7 +21,7 @@ if __name__ == "__main__":
         file_path="./pdf/教科书/八年级上册物理.pdf",
         rules=REGULAR_RULES,
         out_path=out_path,
-        debug=False,
+        debug=True,
     )
     content_tree = app.run()
     with open(f"{out_path}/八年级上册物理.json", "w", encoding="utf-8") as f:
