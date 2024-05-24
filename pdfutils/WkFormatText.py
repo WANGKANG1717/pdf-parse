@@ -76,7 +76,8 @@ class FormatText(BaseClass):
             text = re.sub(rule["before"], rule["after"], text, flags=re.M)
         if self.debug:
             with open(
-                os.path.join(self.out_path, f"{self.rule.get_rule_name()}_fix_title.txt"), "w"
+                os.path.join(self.out_path, f"fix_title_by_rule_{self.rule.get_rule_name()}.txt"),
+                "w",
             ) as f:
                 f.write(text)
         return text
