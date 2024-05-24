@@ -59,11 +59,7 @@ class FormatText(BaseClass):
         # 去除冗余信息
         MATCH_REDUNDANCY = self.rule.get_match_redundancy()
         for match_redundancy in MATCH_REDUNDANCY:
-            if self.debug:
-                log.info(f"match_redundancy: {match_redundancy}")
-                tmp = re.findall(match_redundancy, text, re.M)
-                if tmp:
-                    log.info(f"{tmp}")
+            log.debug(f"match_redundancy: {match_redundancy}")
             text = re.sub(match_redundancy, "", text, flags=re.M)
         return text
 

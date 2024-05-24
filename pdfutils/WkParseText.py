@@ -96,12 +96,10 @@ class ParseText(BaseClass):
         titles = re.findall(match_rule, text, re.M)
 
         if titles:
-            if self.debug:
-                log.info(f"match_rule: {match_rule}")
-                log.info(f"not filtered titles of level {n}: {titles}")
+            log.debug(f"match_rule: {match_rule}")
+            log.debug(f"not filtered titles of level {n}: {titles}")
             titles = self.filter_titles(titles)  # 过滤掉不符合要求的标题
-            if self.debug:
-                log.info(f"filtered titles of level {n}: {titles}")
+            log.debug(f"filtered titles of level {n}: {titles}")
 
         return titles
 
@@ -142,8 +140,7 @@ class ParseText(BaseClass):
             # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
             return re.sub("\n[\n ]*", "", text, flags=re.M)
 
-        if self.debug:
-            log.info(f"level{level} - {cur_title}: {sub_titles}")
+        log.debug(f"level{level} - {cur_title}: {sub_titles}")
         title_content = self.split_text_by_title(text, sub_titles)
 
         if isinstance(title_content, list):
@@ -286,6 +283,4 @@ class ParseText(BaseClass):
                 res.append(text + "。")
         else:
             raise Exception("alignment_strategy is wrong!")
-        # print(res)
-        # self.debugger()
         return res
