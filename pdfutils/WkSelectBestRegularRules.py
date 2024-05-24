@@ -22,7 +22,7 @@ class SelectBestRegularRules(BaseClass):
     def pdf_to_text_normal(self, file_path) -> str:
         doc = pymupdf.open(file_path)
         self.page_nums = doc.page_count
-        log.warn(f"pdf page nums: {self.page_nums}")
+        log.info(f"pdf page nums: {self.page_nums}")
 
         text = ""
         for page in doc:
@@ -39,16 +39,16 @@ class SelectBestRegularRules(BaseClass):
         """
         为了节省io开销，仅仅使用一次读取搞定文本的问题
         """
-        log.warn("自动识别pdf类型中。。。。")
+        log.info("自动识别pdf类型中。。。。")
         text = self.pdf_to_text_normal(self.file_path)
         if (
             text.strip().replace(" ", "") == ""
             or len(text.strip().replace(" ", "")) < self.MinTextNumPerPage * self.page_nums
         ):
-            log.warn("自动识别pdf类型为ocr")
+            log.info("自动识别pdf类型为ocr")
             text = self.pdf_to_text_by_ocr(self.file_path)
         else:
-            log.warn("自动识别pdf类型为normal")
+            log.info("自动识别pdf类型为normal")
         return text
 
     def get_format_text(self, text: str, rule: RegularRules):
@@ -150,10 +150,9 @@ class SelectBestRegularRules(BaseClass):
                 x["match_table_names"],
             ],
         )
-        log.info(f"Best rule is {best_rule['rule_name']}")
         if self.debug:
             for res in match_res_list:
                 print(res)
-        log.info(f"best_rule: {best_rule}")
+        log.info(f"Best rule: {best_rule}")
 
         return self.rules[best_rule.get("rule_idx")]

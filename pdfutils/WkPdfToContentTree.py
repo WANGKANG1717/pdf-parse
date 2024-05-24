@@ -48,7 +48,7 @@ class PdfToContentTree(BaseClass):
         elif self.pdf_type == "ocr":
             text = self.pdf_to_text_by_ocr()
         elif self.pdf_type == "auto":
-            log.warn("自动识别pdf类型中。。。。")
+            log.info("自动识别pdf类型中。。。。")
             text = self.pdf_to_text()
             if (
                 text.strip().replace(" ", "") == ""
