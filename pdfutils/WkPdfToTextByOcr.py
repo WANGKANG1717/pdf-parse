@@ -44,9 +44,8 @@ class PdfToTextByOcr(BaseClass):
         """
         将pdf文件转为图片
         """
-        if self.debug:
-            log.info("开始转换pdf为图片...")
-            start_time = time.time()
+        log.info("开始转换pdf为图片...")
+        start_time = time.time()
 
         from pdfplumber import open
 
@@ -57,14 +56,12 @@ class PdfToTextByOcr(BaseClass):
         width = bbox[2]
         height = bbox[3]
 
-        if self.debug:
-            log.info(f"pdf页面大小：{width}x{height}，总页数为：{self.page_num}")
+        log.info(f"pdf页面大小：{width}x{height}，总页数为：{self.page_num}")
 
         pdfToImage = PdfToImage(self.file_path, size=(width, height))  # 实例化PdfToImage类
 
-        if self.debug:
-            end_time = time.time()
-            log.info(f"转化成功！ 耗时：{end_time - start_time:.2f}")
+        end_time = time.time()
+        log.info(f"转化成功！ 耗时：{end_time - start_time:.2f}")
 
         if self.save_image:
             for i in range(1, pdfToImage.total + 1):
@@ -72,12 +69,9 @@ class PdfToTextByOcr(BaseClass):
                     self.save_image_dir, self.file_name_without_suffix + "_" + str(i) + ".png"
                 )
 
-                if self.debug:
-                    log.info(f"正在保存第{i}张图片...")
+                log.debug(f"正在保存第{i}张图片...")
                 # 保存图片
                 pdfToImage.save(i, path)
-
-        if self.debug:
             log.info("pdf转图片成功！")
 
         return pdfToImage.get_images()
@@ -86,22 +80,19 @@ class PdfToTextByOcr(BaseClass):
         """
         图片转为文本
         """
-        if self.debug:
-            log.info("开始图片转文本...")
-            start_time = time.time()
+        log.info("开始图片转文本...")
+        start_time = time.time()
 
         text = ""
         for idx, image in enumerate(pdf_image_list):
-            if self.debug:
-                log.info("正在处理第{}张图片...".format(idx + 1))
+            log.info("正在处理第{}张图片...".format(idx + 1))
 
             out = self.ocr.ocr(image)
             for line in out:
                 text += line["text"] + "\n"
 
-        if self.debug:
-            end_time = time.time()
-            log.info(f"图片转文本成功！ 耗时：{end_time - start_time:.2f}")
+        end_time = time.time()
+        log.info(f"图片转文本成功！ 耗时：{end_time - start_time:.2f}")
 
         return text
 
