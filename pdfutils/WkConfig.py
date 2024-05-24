@@ -69,7 +69,6 @@ regular_rules_for_商飞 = RegularRules(
     ],
     image_name_pos="bottom",
     start_page=2,
-    pdf_type="auto",
     image_style=None,  # 为空则使用默认样式 # todo
     image_name_style=None,  # 为空则使用默认样式 # todo
 )
