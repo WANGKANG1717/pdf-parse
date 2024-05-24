@@ -55,8 +55,7 @@ class BaseClass:
             raise ValueError("file_path and text cannot be None at the same time")
 
         if self.file_path and self.text:
-            log.error("file_path and text cannot be both given")
-            raise ValueError("file_path and text cannot be both given")
+            log.warn("text will be used instead of file_path when both are given")
 
         if self.file_path and not os.path.exists(self.file_path):
             log.error("file is not exist")
