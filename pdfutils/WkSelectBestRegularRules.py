@@ -13,6 +13,7 @@ class SelectBestRegularRules(BaseClass):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.page_nums = 0
+        self.kwargs = kwargs
 
         if not self.rules:
             log.error("No rules provided")
@@ -51,7 +52,7 @@ class SelectBestRegularRules(BaseClass):
         return text
 
     def get_format_text(self, text: str, rule: RegularRules):
-        return FormatText(text=text, rule=rule, debug=self.debug).run()
+        return FormatText(text=text, rule=rule, **self.kwargs).run()
 
     def get_match_title_res(self, text: str, rule: RegularRules):
         nums = []
