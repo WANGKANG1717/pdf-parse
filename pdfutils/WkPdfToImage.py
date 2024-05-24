@@ -11,6 +11,7 @@
 import os
 from pdf2image import convert_from_path, convert_from_bytes
 from PIL import ImageDraw
+from pdfutils.WkLog_new import log
 
 
 class PdfToImage:
@@ -45,6 +46,7 @@ class PdfToImage:
         self.pdf2image()
 
     def pdf2image(self):
+        log.info("pdf2image start")
         if self.pdf_path:
             self.images = convert_from_path(
                 pdf_path=self.pdf_path,
@@ -63,6 +65,7 @@ class PdfToImage:
             self.total = len(self.images)
         else:
             raise Exception("pdf_path and pdf_bytes are both empty!")
+        log.info("pdf2image end")
 
     def get_draw(self, page_number: int):
         if self.current_draw_page == page_number:

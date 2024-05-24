@@ -55,10 +55,10 @@ class PdfToContentTree(BaseClass):
                 or len(text.strip().replace(" ", ""))
                 < self.MinTextNumPerPage * self.get_pdf_page_nums()
             ):
-                log.warn("自动识别pdf类型为ocr")
+                log.info("自动识别pdf类型为ocr")
                 text = self.pdf_to_text_by_ocr()
             else:
-                log.warn("自动识别pdf类型为normal")
+                log.info("自动识别pdf类型为normal")
         else:
             raise Exception("pdf类型错误")
 
