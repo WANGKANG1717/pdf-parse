@@ -7,125 +7,95 @@
 # @Brief    : 综合之前的解析工作，直接将pdf解析成树形结构，并输出到文件中。
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
-import os
 from pdfutils.WkLog_new import log
 from pdfutils.WkParseText import ParseText
 from pdfutils.WkPdfToText import PdfToText
 from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
+from pdfutils.WkSelectBestRegularRules import SelectBestRegularRules
+from pdfutils.WkBaseClass import BaseClass
 
 
-class PdfToContentTree:
-    MinTextNumPerPage = 10  # 最小的文本页数 用来判断pdf类型
+class PdfToContentTree(BaseClass):
+    MinTextNumPerPage = 10
 
-    def __init__(
-        self, pdf_path, file_name_without_ext=None, pdf_type="auto", debug=False, *args, **kwargs
-    ):
+    def __init__(self, pdf_type="auto", **kwargs):
         """
-        :param: pdf_path: pdf文件路径
-        :param: file_name_without_ext: pdf文件名（不含扩展名）
-        :param: pdf_type: pdf类型 auto表示自动识别类型 normal表示正常pdf ocr表示需要ocr识别的pdf
-        :param: debug: 是否开启debug模式
+        参数请查阅BaseClass
         """
-        self.pdf_path = pdf_path
-        self.debug = debug
-        self.pdfToTextApp = None  # 解析pdf文件
-        self.pdfToTextOcrApp = None  # 解析ocr识别的pdf文件
-        self.parseTextApp = None  # 解析文本内容
+        super().__init__(**kwargs, need_rule=False)
         self.pdf_type = pdf_type
-        self.args = args
         self.kwargs = kwargs
+        self.pdf_to_text_app = None
+        self.pdf_to_text_ocr_app = None
+        self.parse_text_app = None
+        self.best_rule = None
 
-        # print(self.args)
-        # print(self.kwargs)
+        if not self.file_path:
+            raise ValueError("file_path cannot be empty")
 
-        if not file_name_without_ext:
-            self.pdf_name = os.path.basename(pdf_path)
-            self.pdf_name_without_ext = self.pdf_name.split(".")[0]
-        else:
-            self.pdf_name = f"{file_name_without_ext}.pdf"
-            self.pdf_name_without_ext = file_name_without_ext
+        if self.file_path and not self.file_path.endswith(".pdf"):
+            raise ValueError("file type is not pdf!")
 
-    def verify_or_make_dir(self, path: str):
-        if not path:
-            raise Exception("路径为空")
-        dirname = os.path.dirname(path)
-        if not os.path.exists(dirname):
-            os.makedirs(dirname)
+        if not self.rules:
+            raise ValueError("rules cannot be empty")
 
-    def run(self, output_dir=None):
+    def run(self) -> dict:
+        self.best_rule = SelectBestRegularRules(need_rule=False, **self.kwargs).run()
+
         # 解析pdf文件
         if self.pdf_type == "normal":
-            text = self.pdf_to_text(output_dir=output_dir)
+            text = self.pdf_to_text()
         elif self.pdf_type == "ocr":
-            text = self.pdf_to_text_by_ocr(output_dir=output_dir)
+            text = self.pdf_to_text_by_ocr()
         elif self.pdf_type == "auto":
             log.warn("自动识别pdf类型中。。。。")
-            text = self.pdf_to_text(output_dir=output_dir)
+            text = self.pdf_to_text()
             if (
                 text.strip().replace(" ", "") == ""
                 or len(text.strip().replace(" ", ""))
                 < self.MinTextNumPerPage * self.get_pdf_page_nums()
             ):
                 log.warn("自动识别pdf类型为ocr")
-                text = self.pdf_to_text_by_ocr(output_dir=output_dir)
+                text = self.pdf_to_text_by_ocr()
             else:
                 log.warn("自动识别pdf类型为normal")
         else:
             raise Exception("pdf类型错误")
 
         # 解析文本内容
-        self.parseTextApp = ParseText(debug=self.debug)
-        self.parseTextApp.run(text=text, file_name_without_ext=self.pdf_name_without_ext)
+        return self.parse_text(text)
 
-    def get_content_tree(self, output_dir=None):
-        if output_dir:
-            self.parseTextApp.save_content_tree(f"{output_dir}/{self.pdf_name_without_ext}.json")
-        return self.parseTextApp.get_content_tree()
+    def get_content_tree(self):
+        return self.parse_text_app.get_content_tree()
 
-    def pdf_to_text(self, output_dir=None) -> str:
-        if output_dir:
-            self.verify_or_make_dir(output_dir)
-            self.pdfToTextApp = PdfToText(
-                file_path=self.pdf_path,
-                start_page=1,
-                extract_table_dir=f"{output_dir}/extract_table/",
-                extract_image_dir=f"{output_dir}/extract_image/",
-                debug=self.debug,
-            )
-            text = self.pdfToTextApp.run()
-        else:
-            self.pdfToTextApp = PdfToText(
-                file_path=self.pdf_path,
-                debug=self.debug,
-            )
-            text = self.pdfToTextApp.run()
+    def pdf_to_text(self) -> str:
+        if not self.pdf_to_text_app:
+            self.pdf_to_text_app = PdfToText(rule=self.best_rule, **self.kwargs)
+        text = self.pdf_to_text_app.run()
         return text
 
-    def pdf_to_text_by_ocr(self, output_dir=None) -> str:
-        if output_dir:
-            self.pdfToTextOcrApp = PdfToTextByOcr(pdf_path=self.pdf_path, debug=self.debug)
-            text = self.pdfToTextOcrApp.run(text_save_path=output_dir)
-        else:
-            app = PdfToTextByOcr(pdf_path=self.pdf_path, debug=self.debug)
-            text = app.run()
+    def pdf_to_text_by_ocr(self) -> str:
+        if not self.pdf_to_text_ocr_app:
+            self.pdf_to_text_ocr_app = PdfToTextByOcr(rule=self.best_rule, **self.kwargs)
+        text = self.pdf_to_text_ocr_app.run()
         return text
+
+    def parse_text(self, text: str):
+        if not self.parse_text_app:
+            self.parse_text_app = ParseText(text=text, rule=self.best_rule, **self.kwargs)
+        return self.parse_text_app.run()
 
     def get_unit_texts(self, output_dir=None):
-        if output_dir:
-            self.parseTextApp.save_unit_texts(
-                f"{output_dir}/{self.pdf_name_without_ext}_unit_texts.txt"
-            )
-
-        return self.parseTextApp.get_unit_texts()
+        return self.parse_text_app.get_unit_texts()
 
     def get_pdf_page_nums(self):
         if self.pdf_type == "normal" or self.pdf_type == "auto":
-            if self.pdfToTextApp:
-                return self.pdfToTextApp.get_pdf_page_nums()
+            if self.pdf_to_text_app:
+                return self.pdf_to_text_app.get_pdf_page_nums()
             else:
                 return -1
         elif self.pdf_type == "ocr":
-            if self.pdfToTextOcrApp:
-                return self.pdfToTextOcrApp.page_num
+            if self.pdf_to_text_ocr_app:
+                return self.pdf_to_text_ocr_app.page_num
             else:
                 return -1
