@@ -67,14 +67,12 @@ class PdfToText(BaseClass):
         """
         with pdfplumber.open(self.file_path) as pdf:
             self.page_nums = len(pdf.pages)
-            if self.debug:
-                log.info(f"{self.file_name_without_suffix}：共{self.page_nums}页")
+            log.info(f"{self.file_name_without_suffix}：共{self.page_nums}页")
             text = ""
             for page in pdf.pages:
                 if page.page_number < self.rule.start_page:
                     continue
-                if self.debug:
-                    log.info(f"正在处理第{page.page_number}页")
+                log.info(f"正在处理第{page.page_number}页")
                 # 文本提取
                 current_page_text = page.extract_text()
                 ######## 表格提取 ########
@@ -204,8 +202,7 @@ class PdfToText(BaseClass):
                 image_id = self.crop_save_img_file_from_page(page, image)
                 name_id_dict.update({name: image_id})
 
-            if self.debug:
-                log.info(f"name_id_dict: {name_id_dict}")
+            log.info(f"name_id_dict: {name_id_dict}")
 
             return name_id_dict
 
@@ -261,15 +258,15 @@ class PdfToText(BaseClass):
             images = self.filter_valid_images(page)
 
         if self.debug:
-            log.warn("images before merge:")
+            log.debug("images before merge:")
             for image in images:
-                log.warn(f'{image["x0"]}, {image["top"]}, {image["x1"]}, {image["bottom"]}')
+                log.debug(f'{image["x0"]}, {image["top"]}, {image["x1"]}, {image["bottom"]}')
 
         images = self.merge_images(images)
         if self.debug:
-            log.warn("images after merge:")
+            log.debug("images after merge:")
             for image in images:
-                log.warn(f'{image["x0"]}, {image["top"]}, {image["x1"]}, {image["bottom"]}')
+                log.debug(f'{image["x0"]}, {image["top"]}, {image["x1"]}, {image["bottom"]}')
 
         if not images:
             return {}
@@ -303,15 +300,13 @@ class PdfToText(BaseClass):
             if tmp_name_image_dict:
                 name_image_dict.update(tmp_name_image_dict)
 
-        if self.debug:
-            log.info(f"name_image_dict: {name_image_dict}")
-            log.info(f"images: {images}")
+        log.debug(f"name_image_dict: {name_image_dict}")
+        log.debug(f"images: {images}")
 
         for image in images:
             name_image_dict.update({f"unknow_image_name_{self.get_random_str_num_of_n(10)}": image})
 
-        if self.debug:
-            log.info(f"name_image_dict -- after: {name_image_dict}")
+        log.debug(f"name_image_dict -- after: {name_image_dict}")
         return name_image_dict
 
     def merge_images(self, images: list) -> list:
@@ -406,8 +401,7 @@ class PdfToText(BaseClass):
             return {}
 
         images.remove(tmp_image)
-        if self.debug:
-            log.debug(f"{tmp_image}")
+        log.debug(f"{tmp_image}")
         return {name["text"]: tmp_image}
 
     def get_image_names_from_page(self, page: Page, name_rule: list):
@@ -424,11 +418,10 @@ class PdfToText(BaseClass):
             names = page.search(match_rule)
             image_names.extend(self.get_important_attr(names))
 
-        if self.debug:
-            if not image_names:
-                log.info(f"未找到图片名称")
-            else:
-                log.debug(f"image_names: {image_names}")
+        if not image_names:
+            log.debug(f"未找到图片名称")
+        else:
+            log.debug(f"image_names: {image_names}")
 
         if not image_names:
             return []
@@ -466,8 +459,7 @@ class PdfToText(BaseClass):
             image_names.extend(names)
 
         if not image_names:
-            if self.debug:
-                log.info(f"未找到图片名称")
+            log.debug(f"未找到图片名称")
             return []
 
         return image_names
