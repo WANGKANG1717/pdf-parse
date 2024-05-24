@@ -37,7 +37,6 @@ class RegularRules:
     image_name_pos = "auto"  # 图片名字位置，默认在图片下方 bottom/top/auto
     table_name_pos = "auto"  # 表格名字位置，默认在表格下方 bottom/top/auto
     start_page = 1  # 开始页码
-    pdf_type = "auto"
     image_style = None  # todo 暂时不打算做
     image_name_style = None  # todo
 
@@ -52,7 +51,6 @@ class RegularRules:
         image_name_pos="auto",
         table_name_pos="auto",
         start_page=0,
-        pdf_type="auto",
         image_style=None,
         image_name_style=None,
     ):
@@ -65,7 +63,6 @@ class RegularRules:
         self.image_name_pos = image_name_pos
         self.table_name_pos = table_name_pos
         self.start_page = start_page
-        self.pdf_type = pdf_type
         self.image_style = image_style
         self.image_name_style = image_name_style
 
@@ -76,10 +73,6 @@ class RegularRules:
         if self.table_name_pos not in ["bottom", "top", "auto"]:
             log.warning(f"table_name_pos should be bottom/top/auto, but got {self.table_name_pos}")
             self.table_name_pos = "auto"
-
-        if self.pdf_type not in ["auto", "normal", "ocr"]:
-            log.warning(f"pdf_type should be auto/normal/table, but got {self.pdf_type}")
-            self.pdf_type = "auto"
 
         if self.start_page < 0:
             log.warning(f"start_page should be >= 0, but got {self.start_page}")
@@ -111,9 +104,6 @@ class RegularRules:
 
     def get_table_name_pos(self):
         return self.table_name_pos
-
-    def get_pdf_type(self):
-        return self.pdf_type
 
     def get_image_style(self):
         return self.image_style
