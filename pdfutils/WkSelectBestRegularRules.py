@@ -96,7 +96,7 @@ class SelectBestRegularRules(BaseClass):
             left += 1
         return arr[left : right + 1]
 
-    def run(self):
+    def run(self) -> RegularRules:
         self.source_text = self.get_source_text()
 
         match_res_list: list[dict] = []
