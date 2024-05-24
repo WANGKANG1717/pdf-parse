@@ -12,13 +12,17 @@ from pdfutils.WkConfig import *
 import time
 import json
 
+from pdfutils.WkLog_new import log, INFO, ERROR
+
+log.config.level = INFO
+
 if __name__ == "__main__":
     start_time = time.time()
     out_path = "./tmp"
     app = PdfToContentTree(
-        # file_path="./pdf/商飞/后缘口盖结构设计规范.pdf",
+        file_path="./pdf/商飞/后缘口盖结构设计规范.pdf",
         # file_path="./pdf/扫描件/浙江省人民政府文件.pdf",
-        file_path="./pdf/教科书/八年级上册物理.pdf",
+        # file_path="./pdf/教科书/八年级上册物理.pdf",
         rules=REGULAR_RULES,
         out_path=out_path,
         debug=True,
