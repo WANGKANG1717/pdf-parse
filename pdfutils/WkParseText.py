@@ -39,16 +39,20 @@ class ParseText(BaseClass):
         super().__init__(**kwargs)
         self.fromat_text = FormatText(**kwargs)
         self.content_tree = None
+        self.unit_texts = None
 
     def run(self):
         self.content_tree = self.parseText()
         return self.content_tree
-        # self.get_unit_texts_from_content_tree(self.content_tree)
 
     def get_content_tree(self):
+        if not self.content_tree:
+            return self.run()
         return self.content_tree
 
     def get_unit_texts(self):
+        if not self.unit_texts:
+            self.get_unit_texts_from_content_tree(self.content_tree)
         return self.unit_texts
 
     def save_content_tree(self, path):
