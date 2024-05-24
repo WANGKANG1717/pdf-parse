@@ -6,6 +6,31 @@ import re
 from pdfutils.WkLog_new import log
 import os
 
+""" 
+2024/05/24 22:04:17
+# todo
+1. 必须秉持绝不重复造轮子的思想，也就是说不可能因为现有的pdf解析工具效果不好就去自己写一个
+2. 必须充分利用现有的pdf解析工具
+3. 必须要保证性能
+
+下面是4.0版本的设计思路，具体什么时候实现，等我有心情了再说
+1. 抛弃pdfminer，转投pymypdf
+2. SelectBestRegularRules将成为整个pdfutils包中最终要的类，其需要承担以下作用
+    1. 选择最优正则规则
+    2. 在选择最优规则的同时，还需要顺便识别pdf的类型[ocr、normal]，同时还需要提取pdf中的source_text及format_text
+3. 重构图片和表格提取算法，将之与文本提取分离，做到更好维护
+4. 本来打算将debug参数移除的，但是发现对于开发来说还是很有必要的，于是还是保留着吧（也有可能是如果一一去除，有点麻烦）
+5. 4.0pdf解析包的流程
+    1. 最优正则选择算法 -> 最优正则、text、format_text、source_text、pdf_type
+    2. 图片和表格提取算法 -> 图片、表格
+    3. 文本解析算法 -> content_tree
+    关键组件：正则配置类，config文件
+    为了方便后人使用，需要优化提取一类pdf正则的流程
+6. log类感觉有必要进行重构一下了，等我有时间再说吧
+7. 后面想到在加吧
+
+"""
+
 
 class SelectBestRegularRules(BaseClass):
     MinTextNumPerPage = 10  # 最小的文本页数 用来判断pdf类型
@@ -13,6 +38,9 @@ class SelectBestRegularRules(BaseClass):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.page_nums = 0
+        self.pdf_type = None
+        self.format_text = None
+        self.source_text = None
         self.kwargs = kwargs
 
         if not self.rules:
