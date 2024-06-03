@@ -16,6 +16,7 @@ import uuid
 
 from pdfutils.WkLog_new import log
 from pdfutils.WkConfig import FAKE_URL
+from pdfutils.WkConfig import get_fake_page_number
 from pdfutils.WkBaseClass import BaseClass
 
 
@@ -70,6 +71,7 @@ class PdfToText(BaseClass):
             log.info(f"{self.file_name_without_suffix}：共{self.page_nums}页")
             text = ""
             for page in pdf.pages:
+                page_text = ""
                 if page.page_number < self.rule.start_page:
                     continue
                 log.info(f"正在处理第{page.page_number}页")
@@ -79,12 +81,14 @@ class PdfToText(BaseClass):
                 name_url_dict = self.extract_images(
                     page, type="table", name_rule=self.rule.get_match_table_names()
                 )
-                text += self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
+                page_text = self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
                 ######## 图片提取 #########
                 name_url_dict = self.extract_images(
                     page, type="image", name_rule=self.rule.get_match_image_names()
                 )
-                text += self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
+
+                page_text = self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
+                text += self.add_fake_page_number(page_text, page.page_number)
 
             if self.debug:
                 with open(
@@ -95,6 +99,18 @@ class PdfToText(BaseClass):
                     f.write(text)
             self.text = text
             return text
+
+    def add_fake_page_number(self, text: str, page_number: int) -> str:
+        """
+        给标题添加页码标记
+        """
+        for pattern in self.rule.get_match_titles():
+            titles = re.findall(pattern, text, re.M)
+            print(titles)
+            for title in titles:
+                text = text.replace(title, f"{title} {get_fake_page_number(page_number)}", 1)
+
+        return text
 
     def insert_image_into_text(self, name_url_dict: dict, text: str) -> str:
         """
