@@ -40,6 +40,10 @@ def get_fake_page_number(page_number):
     return f"####页数:{page_number}####"
 
 
+def sub_fake_page_number(text):
+    return re.sub(FAKE_PAGE_NUMBER, "", text)
+
+
 def get_page_number(text):
     res = re.search(FAKE_PAGE_NUMBER, text)
     if res:
