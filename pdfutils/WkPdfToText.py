@@ -108,7 +108,7 @@ class PdfToText(BaseClass):
             titles = re.findall(pattern, text, re.M)
             # print(titles)
             for title in titles:
-                text = text.replace(title, f"{title} {get_fake_page_number(page_number)}", 1)
+                text = text.replace(title, f"{title}\n{get_fake_page_number(page_number)}", 1)
 
         return text
 
