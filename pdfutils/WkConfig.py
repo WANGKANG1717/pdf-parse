@@ -30,6 +30,16 @@ FAKE_URL = r"------&&&&&&&<THIS IS A FAKE_URL>#######------"
 TRUE_URL = r"http://127.0.0.1:5080/api/v2/image_get"  # 后面不要加/
 
 
+""" 
+以下是和页码相关的变量和方法
+"""
+FAKE_PAGE_NUMBER = r"####页数:(\d+)####"  # 标记页数
+
+
+def get_fake_page_number(page_number):
+    return f"####页数:{page_number}####"
+
+
 def replace_fake_url(text):
     return re.sub(FAKE_URL, TRUE_URL, text)
 
@@ -151,7 +161,7 @@ regular_rules_for_联想2 = RegularRules(
 )
 
 regular_rules_for_八年集上册物理 = RegularRules(
-    rule_name="八年集上册物理",
+    rule_name="八年集上册物理正则",
     match_titles=[
         r"(^第[零一二三四五六七八九十 ]+章[ ]+.+$|^走进物理$)",
         r"(^第[零一二三四五六七八九十 ]+节[ ]+.+$)",
@@ -174,7 +184,7 @@ regular_rules_for_八年集上册物理 = RegularRules(
 )
 
 regular_rules_for_数据库系统概论 = RegularRules(
-    rule_name="数据库系统概论",
+    rule_name="数据库系统概论正则",
     match_titles=[
         r"(^第\d+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$)",
         r"(^[*]*[0-9]+[.][0-9]+[ ]*[\u4e00-\u9fa5a-zA-Z0-9- ]+$|^习题$|^本章参考文献$|^实验$)",  # 2级标题
@@ -195,7 +205,7 @@ regular_rules_for_数据库系统概论 = RegularRules(
 )
 
 regular_rules_for_软件工程 = RegularRules(
-    rule_name="软件工程",
+    rule_name="软件工程正则",
     match_titles=[
         r"(^第\d+章[.、 ]+[\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！ ]+$)",
         r"(^[0-9]+[.][0-9]+[ ]*[\u4e00-\u9fa5a-zA-Z0-9 ]+$)",  # 2级标题
@@ -215,7 +225,7 @@ regular_rules_for_软件工程 = RegularRules(
 )
 
 regular_rules_for_江西省人民政府 = RegularRules(
-    rule_name="江西省人民政府",
+    rule_name="江西省人民政府正则",
     match_titles=[
         r"(^[零一二三四五六七八九十 ]+[、.]+[ ]*.+$)",
         r"(^[(（]{1}[零一二三四五六七八九十 ]+[）)]{1}[ ]*.+$)",  # 2级标题
