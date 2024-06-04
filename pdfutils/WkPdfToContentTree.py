@@ -10,7 +10,6 @@
 from pdfutils.WkLog_new import log
 from pdfutils.WkParseText import ParseText
 from pdfutils.WkPdfToText import PdfToText
-from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
 from pdfutils.WkSelectBestRegularRules import SelectBestRegularRules
 from pdfutils.WkBaseClass import BaseClass
 
@@ -75,6 +74,8 @@ class PdfToContentTree(BaseClass):
         return text
 
     def pdf_to_text_by_ocr(self) -> str:
+        from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
+
         if not self.pdf_to_text_ocr_app:
             self.pdf_to_text_ocr_app = PdfToTextByOcr(rule=self.best_rule, **self.kwargs)
         text = self.pdf_to_text_ocr_app.run()
