@@ -19,6 +19,9 @@
 四、标题修正 # todo 
 五、图片地址符号替代
 六、配置类完善  ## 已经完成 ##
+七、充分利用SelectBestRegularRules的信息
+    SelectBestRegularRules返回pdf类型、提取的各级标题、最优正则、解析出来的文本、、、、
+    进一步提升解析效率
 """
 import re
 from pdfutils.WkRegularRules import RegularRules
