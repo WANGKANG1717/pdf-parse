@@ -74,6 +74,7 @@ class FormatText(BaseClass):
             with open(
                 os.path.join(self.out_path, f"fix_title_by_rule_{self.rule.get_rule_name()}.txt"),
                 "w",
+                encoding="utf-8",
             ) as f:
                 f.write(text)
         return text
