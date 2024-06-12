@@ -26,6 +26,8 @@
 import re
 from pdfutils.WkRegularRules import RegularRules
 
+PAGE_EXTRACT = True  # 是否提取每一页的文本，默认是True
+
 """ 
 URL: 获取图片服务url地址
 """
@@ -40,7 +42,10 @@ FAKE_PAGE_NUMBER = r"####页数:(\d+)####"  # 标记页数
 
 
 def get_fake_page_number(page_number):
-    return f"####页数:{page_number}####"
+    if PAGE_EXTRACT:
+        return f"####页数:{page_number}####"
+    else:
+        return ""
 
 
 def sub_fake_page_number(text):
