@@ -138,7 +138,7 @@ class ParseText(BaseClass):
 
         if not sub_titles:  # 说明没有找到标题，直接返回内容
             # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
-            return re.sub("\n[\n ]*", "", text, flags=re.M)
+            return re.sub("\n[\n ]*", "<br/>", text, flags=re.M)
 
         log.debug(f"level{level} - {cur_title}: {sub_titles}")
         title_content = self.split_text_by_title(text, sub_titles)
@@ -153,7 +153,7 @@ class ParseText(BaseClass):
             tmp_tree = [
                 # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
                 # 需要一个文本格式化模块
-                re.sub("\n[\n ]*", "", redundant_content, flags=re.M),
+                re.sub("\n[\n ]*", "<br/>", redundant_content, flags=re.M),
                 tmp_tree__,
             ]
         elif isinstance(title_content, dict):
