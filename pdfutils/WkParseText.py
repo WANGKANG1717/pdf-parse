@@ -32,7 +32,7 @@ class ParseText(BaseClass):
         "十": 10,
     }
 
-    def __init__(self, **kwargs) -> None:
+    def __init__(self, need_format=True, **kwargs) -> None:
         """
         参数请查阅BaseClass
         """
@@ -40,6 +40,7 @@ class ParseText(BaseClass):
         self.fromat_text = FormatText(**kwargs)
         self.content_tree = None
         self.unit_texts = None
+        self.need_format = need_format
 
     def run(self):
         self.content_tree = self.parseText()
@@ -72,7 +73,9 @@ class ParseText(BaseClass):
                 f.write(unit_text + "\n")
 
     def parseText(self) -> dict:
-        self.text = self.fromat_text.run()
+        if self.need_format:
+            self.text = self.fromat_text.run()
+
         if self.debug:
             with open(
                 os.path.join(self.out_path, self.file_name_without_suffix + "_formatted.txt"),

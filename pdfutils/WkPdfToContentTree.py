@@ -28,6 +28,7 @@ class PdfToContentTree(BaseClass):
         self.pdf_to_text_ocr_app = None
         self.parse_text_app = None
         self.best_rule = None
+        self.extract_info = None
 
         if not self.file_path:
             raise ValueError("file_path cannot be empty")
@@ -39,30 +40,34 @@ class PdfToContentTree(BaseClass):
             raise ValueError("rules cannot be empty")
 
     def run(self) -> dict:
-        self.best_rule = SelectBestRegularRules(need_rule=False, **self.kwargs).run()
+        self.best_rule, self.extract_info = SelectBestRegularRules(
+            need_rule=False, **self.kwargs
+        ).run()
 
-        # 解析pdf文件
-        if self.pdf_type == "normal":
-            text = self.pdf_to_text()
-        elif self.pdf_type == "ocr":
-            text = self.pdf_to_text_by_ocr()
-        elif self.pdf_type == "auto":
-            log.info("自动识别pdf类型中。。。。")
-            text = self.pdf_to_text()
-            if (
-                text.strip().replace(" ", "") == ""
-                or len(text.strip().replace(" ", ""))
-                < self.MinTextNumPerPage * self.get_pdf_page_nums()
-            ):
-                log.info("自动识别pdf类型为ocr")
-                text = self.pdf_to_text_by_ocr()
-            else:
-                log.info("自动识别pdf类型为normal")
-        else:
-            raise Exception("pdf类型错误")
+        text_format = self.extract_info.get("text_format")
+
+        # # 解析pdf文件
+        # if self.pdf_type == "normal":
+        #     text = self.pdf_to_text()
+        # elif self.pdf_type == "ocr":
+        #     text = self.pdf_to_text_by_ocr()
+        # elif self.pdf_type == "auto":
+        #     log.info("自动识别pdf类型中。。。。")
+        #     text = self.pdf_to_text()
+        #     if (
+        #         text.strip().replace(" ", "") == ""
+        #         or len(text.strip().replace(" ", ""))
+        #         < self.MinTextNumPerPage * self.get_pdf_page_nums()
+        #     ):
+        #         log.info("自动识别pdf类型为ocr")
+        #         text = self.pdf_to_text_by_ocr()
+        #     else:
+        #         log.info("自动识别pdf类型为normal")
+        # else:
+        #     raise Exception("pdf类型错误")
 
         # 解析文本内容
-        return self.parse_text(text)
+        return self.parse_text(text_format)
 
     def get_content_tree(self):
         return self.parse_text_app.get_content_tree()
@@ -83,7 +88,9 @@ class PdfToContentTree(BaseClass):
 
     def parse_text(self, text: str):
         if not self.parse_text_app:
-            self.parse_text_app = ParseText(text=text, rule=self.best_rule, **self.kwargs)
+            self.parse_text_app = ParseText(
+                need_format=False, text=text, rule=self.best_rule, **self.kwargs
+            )
         return self.parse_text_app.run()
 
     def get_unit_texts(self, output_dir=None):
