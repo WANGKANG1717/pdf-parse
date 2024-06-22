@@ -74,9 +74,11 @@ class SelectBestRegularRules(BaseClass):
             or len(text.strip().replace(" ", "")) < self.MinTextNumPerPage * self.page_nums
         ):
             log.info("自动识别pdf类型为ocr")
+            self.pdf_type = "ocr"
             text = self.pdf_to_text_by_ocr(self.file_path)
         else:
             log.info("自动识别pdf类型为normal")
+            self.pdf_type = "normal"
         return text
 
     def get_format_text(self, text: str, rule: RegularRules):
@@ -84,25 +86,28 @@ class SelectBestRegularRules(BaseClass):
 
     def get_match_title_res(self, text: str, rule: RegularRules):
         nums = []
+        titles_list = []
         MATCH_TITLES = rule.get_match_titles()
         for match_title in MATCH_TITLES:
-            num = len(re.findall(match_title, text, re.M))
+            titles = re.findall(match_title, text, re.M)
+            titles_list.append(titles)
+            num = len(titles)
             nums.append(num)
-        return nums
+        return nums, titles_list
 
     def get_match_image_names(self, text: str, rule: RegularRules):
-        total_num = 0
+        names = []
         MATCH_IMAGE_NAMES = rule.get_match_image_names()
         for match_image_name in MATCH_IMAGE_NAMES:
-            total_num += len(re.findall(match_image_name, text, re.M))
-        return total_num
+            names.extend(re.findall(match_image_name, text, re.M))
+        return len(names), names
 
     def get_match_table_names(self, text: str, rule: RegularRules):
-        total_num = 0
+        names = []
         MATCH_TABLE_NAMES = rule.get_match_table_names()
         for match_table_name in MATCH_TABLE_NAMES:
-            total_num += len(re.findall(match_table_name, text, re.M))
-        return total_num
+            names.extend(re.findall(match_table_name, text, re.M))
+        return len(names), names
 
     def remove_right_zeros(self, arr):
         """
@@ -125,7 +130,7 @@ class SelectBestRegularRules(BaseClass):
             left += 1
         return arr[left : right + 1]
 
-    def run(self) -> RegularRules:
+    def run(self) -> dict:
         self.source_text = self.get_source_text()
 
         match_res_list: list[dict] = []
@@ -151,24 +156,38 @@ class SelectBestRegularRules(BaseClass):
                 ) as f:
                     f.write(text_format)
 
-            res_match_titles = self.get_match_title_res(text_format, rule)
-            res_match_titles = self.remove_right_zeros(res_match_titles)
-            res_level = len(self.remove_both_sides_zeros(res_match_titles))
-            res_match_image_names = self.get_match_image_names(text_format, rule)
-            res_match_table_names = self.get_match_table_names(text_format, rule)
+            res_match_titles_num, res_titles_list = self.get_match_title_res(text_format, rule)
+            res_match_titles_num = self.remove_right_zeros(res_match_titles_num)
+            res_level = len(self.remove_both_sides_zeros(res_match_titles_num))
+            res_match_image_names, res_image_names = self.get_match_image_names(text_format, rule)
+            res_match_table_names, res_table_names = self.get_match_table_names(text_format, rule)
 
             match_res_list.append(
                 {
                     "rule_idx": idx,
                     "rule_name": rule.get_rule_name(),
                     "res_level": res_level,
-                    "match_titles": res_match_titles,
+                    "match_titles": res_match_titles_num,
                     "match_image_names": res_match_image_names,
                     "match_table_names": res_match_table_names,
+                    "text_format": text_format,
+                    "res_titles_list": res_titles_list,
+                    "res_image_names": res_image_names,
+                    "res_table_names": res_table_names,
+                    "pdf_type": self.pdf_type,
                 }
             )
 
-        log.debug(f"{match_res_list}")
+        for match_res in match_res_list:
+            log.info(
+                f"""
+    Rule: {match_res.get('rule_name')} 
+    Level: {match_res.get('res_level')} 
+    Match titles: {match_res.get('match_titles')} 
+    Match image names: {match_res.get('match_image_names')} 
+    Match table names: {match_res.get('match_table_names')}"""
+            )
+
         best_rule = max(
             match_res_list,
             key=lambda x: [
@@ -178,9 +197,6 @@ class SelectBestRegularRules(BaseClass):
                 x["match_table_names"],
             ],
         )
-        if self.debug:
-            for res in match_res_list:
-                print(res)
-        log.info(f"Best rule: {best_rule}")
+        log.info(f"Best rule: {best_rule.get('rule_name')}")
 
-        return self.rules[best_rule.get("rule_idx")]
+        return best_rule
