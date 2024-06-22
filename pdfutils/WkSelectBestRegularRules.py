@@ -130,7 +130,7 @@ class SelectBestRegularRules(BaseClass):
             left += 1
         return arr[left : right + 1]
 
-    def run(self) -> dict:
+    def run(self) -> list[RegularRules, dict]:
         self.source_text = self.get_source_text()
 
         match_res_list: list[dict] = []
@@ -199,4 +199,4 @@ class SelectBestRegularRules(BaseClass):
         )
         log.info(f"Best rule: {best_rule.get('rule_name')}")
 
-        return best_rule
+        return self.rules[best_rule.get("rule_idx")], best_rule
