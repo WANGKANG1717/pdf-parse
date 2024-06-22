@@ -12,23 +12,29 @@ from pdfutils.WkConfig import *
 import time
 import json
 
-from pdfutils.WkLog_new import log, INFO, ERROR
+from pdfutils.WkLog_new import log, INFO, ERROR, DEBUG
 
-log.config.level = INFO
+log.config.level = DEBUG
 
 if __name__ == "__main__":
     start_time = time.time()
     out_path = "./tmp"
     app = PdfToContentTree(
-        file_path="./pdf/商飞/后缘口盖结构设计规范.pdf",
+        # file_path="./pdf/商飞_merge/33.pdf",
+        # file_path="./pdf/商飞/机翼结构通用设计要求.pdf",
+        # file_path="./pdf/商飞/后缘口盖结构设计规范.pdf",
         # file_path="./pdf/扫描件/浙江省人民政府文件.pdf",
         # file_path="./pdf/教科书/八年级上册物理.pdf",
+        file_path="./pdf/教科书/八年级下册物理.pdf",
+        # file_path="./pdf/教科书/541c5cb6_2890_11ef_bde0_94e6f75f13d7.pdf",
+        # file_path="./pdf/教科书/123.pdf",
+        # file_path="./pdf/教科书/八年级下册物理.pdf",
         rules=REGULAR_RULES,
         out_path=out_path,
         debug=True,
     )
     content_tree = app.run()
-    with open(f"{out_path}/八年级上册物理.json", "w", encoding="utf-8") as f:
+    with open(f"{out_path}/result.json", "w", encoding="utf-8") as f:
         json.dump(content_tree, f, ensure_ascii=False)
     end_time = time.time()
     print(

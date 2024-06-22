@@ -199,7 +199,7 @@ regular_rules_for_八年集上册物理 = RegularRules(
     ],
     match_fix_titles=[
         {"before": r"(^.+)\s*[\n]*([.]{10,})\s*(\d+)\s*$", "after": r"\g<1> \g<2> \g<3>"},
-        # {"before": r"(.+)\s*[\n]*(第[零一二三四五六七八九十 ]+章)", "after": r"\g<2> \g<1>"},
+        {"before": r"(.+)\s*[\n]*(第[零一二三四五六七八九十 ]+章)", "after": r"\g<2> \g<1>"},
     ],
 )
 

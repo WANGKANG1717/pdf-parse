@@ -119,7 +119,7 @@ def run_in_file():
     #     "./pdf_out/教科书/数据库系统概论（第5版） (王珊 萨师煊) (Z-Library)(OCR).json"
     # )
     # file_path = "./pdf_out/商飞/系统支架结构设计规范.txt"
-    file_path = "./pdf_out/商飞/系统支架结构设计规范.txt"
+    file_path = "./tmp/系统支架结构设计规范.txt"
     content_tree_path = "./tmp"
     out_path = "./tmp"
     app = ParseText(file_path=file_path, rule=regular_rules_for_商飞, out_path=out_path, debug=True)
