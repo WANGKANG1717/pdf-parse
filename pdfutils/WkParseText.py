@@ -76,13 +76,13 @@ class ParseText(BaseClass):
         if self.need_format:
             self.text = self.fromat_text.run()
 
-        if self.debug:
-            with open(
-                os.path.join(self.out_path, self.file_name_without_suffix + "_formatted.txt"),
-                "w",
-                encoding="utf-8",
-            ) as f:
-                f.write(self.text)
+            if self.debug:
+                with open(
+                    os.path.join(self.out_path, self.file_name_without_suffix + "_formatted.txt"),
+                    "w",
+                    encoding="utf-8",
+                ) as f:
+                    f.write(self.text)
 
         content_tree = {
             self.file_name_without_suffix: self.parse_text_recursion(
