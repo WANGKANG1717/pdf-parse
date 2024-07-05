@@ -47,14 +47,13 @@ class PdfToTextByOcr(BaseClass):
         log.info("开始转换pdf为图片...")
         start_time = time.time()
 
-        from pdfplumber import open
+        import pymupdf
 
-        pdf = open(self.file_path)
-        self.page_num = len(pdf.pages)
+        pdf = pymupdf.open(self.file_path)
+        self.page_num = pdf.page_count
 
-        bbox = pdf.pages[0].bbox
-        width = bbox[2]
-        height = bbox[3]
+        width = pdf[0].rect.width
+        height = pdf[0].rect.height
 
         log.info(f"pdf页面大小：{width}x{height}，总页数为：{self.page_num}")
 
