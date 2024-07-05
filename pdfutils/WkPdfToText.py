@@ -8,8 +8,7 @@
 
 import os
 import traceback
-import pdfplumber
-from pdfplumber.page import Page, Table
+import pymupdf
 import random
 import re
 import uuid
@@ -18,6 +17,10 @@ from pdfutils.WkLog_new import log
 from pdfutils.WkConfig import FAKE_URL
 from pdfutils.WkConfig import get_fake_page_number
 from pdfutils.WkBaseClass import BaseClass
+
+""" 
+20240705 使用pymupdf重构
+"""
 
 
 class PdfToText(BaseClass):
@@ -66,29 +69,20 @@ class PdfToText(BaseClass):
         运行pdf转txt
         :return: txt内容
         """
-        with pdfplumber.open(self.file_path) as pdf:
-            self.page_nums = len(pdf.pages)
+        with pymupdf.open(self.file_path) as pdf:
+            self.page_nums = pdf.page_count
             log.info(f"{self.file_name_without_suffix}：共{self.page_nums}页")
             text = ""
-            for page in pdf.pages:
+            page_number = 0
+            for page in pdf:
+                page_number += 1
                 page_text = ""
-                if page.page_number < self.rule.start_page:
+                if page_number < self.rule.start_page:
                     continue
-                log.info(f"正在处理第{page.page_number}页")
+                log.info(f"正在处理第{page_number}页")
                 # 文本提取
-                current_page_text = page.extract_text()
-                ######## 表格提取 ########
-                name_url_dict = self.extract_images(
-                    page, type="table", name_rule=self.rule.get_match_table_names()
-                )
-                page_text = self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
-                ######## 图片提取 #########
-                name_url_dict = self.extract_images(
-                    page, type="image", name_rule=self.rule.get_match_image_names()
-                )
-
-                page_text = self.insert_image_into_text(name_url_dict, current_page_text) + "\n"
-                text += self.add_fake_page_number(page_text, page.page_number)
+                page_text = page.get_textpage().extractText()
+                text += self.add_fake_page_number(page_text, page_number)
 
             if self.debug:
                 with open(
@@ -138,7 +132,7 @@ class PdfToText(BaseClass):
         """
         return self.page_nums
 
-    def filter_valid_tables(self, page: Page):
+    def filter_valid_tables(self, page):
         res_tables = []
         page_box = page.bbox
         if self.debug:
@@ -169,7 +163,7 @@ class PdfToText(BaseClass):
             )
         return res_tables
 
-    def extract_images(self, page: Page, type: str, name_rule: list) -> dict[str, str]:
+    def extract_images(self, page, type: str, name_rule: list) -> dict[str, str]:
         """
         解决将一张图片图片截取成多张图片问题的解决办法：
         1. 分别获取每张图片的名字
@@ -226,7 +220,7 @@ class PdfToText(BaseClass):
             log.error(traceback.format_exc())
             return {}
 
-    def crop_save_img_file_from_page(self, page: Page, image: dict) -> str:
+    def crop_save_img_file_from_page(self, page, image: dict) -> str:
         """
         裁剪图片并保存
         """
@@ -254,9 +248,7 @@ class PdfToText(BaseClass):
             return f'<div style="width: 100%; text-align: center">{name}</div>'
 
     # todo 算法和名字一一对应算法需要继续完善
-    def get_name_image_dict_from_page(
-        self, page: Page, type: str, name_rule: list
-    ) -> dict[str, str]:
+    def get_name_image_dict_from_page(self, page, type: str, name_rule: list) -> dict[str, str]:
         """
         :param page: 需要提取的page对象
         :param type: 图片类型，table或image
@@ -420,7 +412,7 @@ class PdfToText(BaseClass):
         log.debug(f"{tmp_image}")
         return {name["text"]: tmp_image}
 
-    def get_image_names_from_page(self, page: Page, name_rule: list):
+    def get_image_names_from_page(self, page, name_rule: list):
         """
         获得图片名称
         :param page: 需要提取的page对象
