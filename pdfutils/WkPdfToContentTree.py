@@ -12,6 +12,7 @@ from pdfutils.WkParseText import ParseText
 from pdfutils.WkPdfToText import PdfToText
 from pdfutils.WkSelectBestRegularRules import SelectBestRegularRules
 from pdfutils.WkBaseClass import BaseClass
+import pymupdf
 
 
 class PdfToContentTree(BaseClass):
@@ -29,6 +30,7 @@ class PdfToContentTree(BaseClass):
         self.parse_text_app = None
         self.best_rule = None
         self.extract_info = None
+        self.page_num = -1
 
         if not self.file_path:
             raise ValueError("file_path cannot be empty")
@@ -40,9 +42,7 @@ class PdfToContentTree(BaseClass):
             raise ValueError("rules cannot be empty")
 
     def run(self) -> dict:
-        self.best_rule, self.extract_info = SelectBestRegularRules(
-            need_rule=False, **self.kwargs
-        ).run()
+        self.best_rule, self.extract_info = SelectBestRegularRules(need_rule=False, **self.kwargs).run()
 
         text_format = self.extract_info.get("text_format")
 
@@ -88,22 +88,18 @@ class PdfToContentTree(BaseClass):
 
     def parse_text(self, text: str):
         if not self.parse_text_app:
-            self.parse_text_app = ParseText(
-                need_format=False, text=text, rule=self.best_rule, **self.kwargs
-            )
+            self.parse_text_app = ParseText(need_format=False, text=text, rule=self.best_rule, **self.kwargs)
         return self.parse_text_app.run()
 
     def get_unit_texts(self, output_dir=None):
         return self.parse_text_app.get_unit_texts()
 
     def get_pdf_page_nums(self):
-        if self.pdf_type == "normal" or self.pdf_type == "auto":
-            if self.pdf_to_text_app:
-                return self.pdf_to_text_app.get_pdf_page_nums()
-            else:
-                return -1
-        elif self.pdf_type == "ocr":
-            if self.pdf_to_text_ocr_app:
-                return self.pdf_to_text_ocr_app.page_num
-            else:
-                return -1
+        if self.page_num == -1:
+            try:
+                with pymupdf.open(self.file_path) as pdf:
+                    self.page_num = pdf.page_count
+            except Exception as e:
+                log.error(f"获取pdf页数失败：{e}")
+                self.page_num = -1
+        return self.page_num
