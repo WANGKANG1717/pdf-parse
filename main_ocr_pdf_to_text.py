@@ -14,7 +14,8 @@ import time
 # from pdfutils.WkParseText import ParseText
 
 if __name__ == "__main__":
-    file_path = "./pdf/商飞/后缘口盖结构设计规范.pdf"
+    # file_path = "./pdf/商飞/后缘口盖结构设计规范.pdf"
+    file_path = "pdf/教科书/541c5cb6_2890_11ef_bde0_94e6f75f13d7.pdf"
     start_time = time.time()
     app = PdfToTextByOcr(
         save_image=True, file_path=file_path, rule=regular_rules_for_商飞, debug=True
