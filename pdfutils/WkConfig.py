@@ -31,9 +31,8 @@ PAGE_EXTRACT = True  # 是否提取每一页的文本，默认是True
 """ 
 URL: 获取图片服务url地址
 """
-FAKE_URL = r"------&&&&&&&<THIS IS A FAKE_URL>#######------"
+FAKE_URL = r"------<THIS_IS_A_FAKE_URL>------"
 TRUE_URL = r"http://127.0.0.1:5080/api/v2/image_get"  # 后面不要加/
-
 
 """ 
 以下是和页码相关的变量和方法
