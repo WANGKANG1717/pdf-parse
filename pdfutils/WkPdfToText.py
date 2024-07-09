@@ -128,7 +128,11 @@ class PdfToText(BaseClass):
                 # )
             text += page.get_textpage().extractText(True)
         text_format = FormatText(
-            file_path=self.file_path, text=text, rule=self.rule, debug=self.debug
+            file_path=self.file_path,
+            out_path=self.out_path,
+            text=text,
+            rule=self.rule,
+            debug=self.debug,
         ).run()
         text = self.add_fake_page_number(text_format, page_number)
         self.text = text
