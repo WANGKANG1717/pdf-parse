@@ -31,11 +31,11 @@ class FormatText(BaseClass):
             except Exception as e:
                 log.error(f"读取文件失败: {e}")
                 raise Exception(f"读取文件失败: {e}")
-        text = self.fix_html(self.text)
-        text = self.fix_title(text)
+        text = self.fix_title(self.text)
         text = self.remove_blank(text)
         text = self.remove_redundancy(text)
         text = self.remove_blank(text)
+        text = self.fix_html(text)
         # text = self.restore_paragraph(text)
         return text
 
@@ -94,7 +94,10 @@ class FormatText(BaseClass):
         将多行html转为一行
         """
         text = re.sub(
-            r"(<div[\w\W]*?</div>)", lambda m: re.sub(r"\s+", "", m.group(0)), text, re.DOTALL
+            r"(<div[\w\W]*?</[div\s]{3}>)",
+            lambda m: re.sub(r"\n+", "", m.group(0)),
+            text,
+            re.DOTALL,
         )
         if self.debug:
             with open(

@@ -85,11 +85,16 @@ class PdfToText(BaseClass):
             for img in image_list:
                 if not img[7].startswith("Im"):
                     continue
+                print(img)
                 img_name = f"{self.file_name_without_suffix}_{page.number}_{str(uuid.uuid4()).replace('-', '_')}.jpg"
-                img_rect = page.get_image_bbox(img[7])
-                # 可以直接利用pymupdf直接保存图片
-                pix = page.get_pixmap(clip=img_rect)
-                pix.save(f"{self.out_path}/images/{img_name}")
+                try:
+                    img_rect = page.get_image_bbox(img[7])
+                    # 可以直接利用pymupdf直接保存图片
+                    pix = page.get_pixmap(clip=img_rect)
+                    pix.save(f"{self.out_path}/images/{img_name}")
+                except Exception as e:
+                    log.error(f"提取图片{img_name}失败：{e}")
+                    log.error(traceback.format_exc())
                 new_img_rect = pymupdf.Rect(
                     (
                         img_rect.x0 - 5,
@@ -103,7 +108,9 @@ class PdfToText(BaseClass):
                 img_info = self.generate_image_html(img_name)
                 page.insert_textbox(img_rect, img_info, fontsize=12, color=(0, 0, 0))
             text += page.get_textpage().extractText(True)
-        text_format = FormatText(file_path=self.file_path, text=text, rule=self.rule, debug=self.debug).run()
+        text_format = FormatText(
+            file_path=self.file_path, text=text, rule=self.rule, debug=self.debug
+        ).run()
         text = self.add_fake_page_number(text_format, page_number)
         self.text = text
 
