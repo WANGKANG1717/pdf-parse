@@ -17,6 +17,7 @@ from pdfutils.WkLog_new import log
 from pdfutils.WkConfig import FAKE_URL
 from pdfutils.WkConfig import get_fake_page_number
 from pdfutils.WkBaseClass import BaseClass
+from pdfutils.WkFormatText import FormatText
 
 """ 
 20240705 使用pymupdf重构
@@ -69,30 +70,53 @@ class PdfToText(BaseClass):
         运行pdf转txt
         :return: txt内容
         """
-        with pymupdf.open(self.file_path) as pdf:
-            self.page_nums = pdf.page_count
-            log.info(f"{self.file_name_without_suffix}：共{self.page_nums}页")
-            text = ""
-            page_number = 0
-            for page in pdf:
-                page_number += 1
-                page_text = ""
-                if page_number < self.rule.start_page:
+        text = ""
+        pdf = pymupdf.open(self.file_path)
+        self.page_nums = pdf.page_count
+        log.info(f"{self.file_name_without_suffix}：共{self.page_nums}页")
+        page_number = 0
+        for page in pdf:
+            page_number += 1
+            if page_number < self.rule.start_page:
+                continue
+            log.info(f"正在处理第{page_number}页")
+            # 文本提取
+            image_list = page.get_images(full=False)
+            for img in image_list:
+                if not img[7].startswith("Im"):
                     continue
-                log.info(f"正在处理第{page_number}页")
-                # 文本提取
-                page_text = page.get_textpage().extractText()
-                text += self.add_fake_page_number(page_text, page_number)
+                img_name = f"{self.file_name_without_suffix}_{page.number}_{str(uuid.uuid4()).replace('-', '_')}.jpg"
+                img_rect = page.get_image_bbox(img[7])
+                # 可以直接利用pymupdf直接保存图片
+                pix = page.get_pixmap(clip=img_rect)
+                pix.save(f"{self.out_path}/images/{img_name}")
+                new_img_rect = pymupdf.Rect(
+                    (
+                        img_rect.x0 - 5,
+                        img_rect.y0 - 5,
+                        img_rect.x1 + 5,
+                        img_rect.y1 + 5,
+                    )
+                )
+                page.add_redact_annot(new_img_rect)
+                page.apply_redactions()
+                img_info = self.generate_image_html(img_name)
+                page.insert_textbox(img_rect, img_info, fontsize=12, color=(0, 0, 0))
+            text += page.get_textpage().extractText(True)
+        text_format = FormatText(file_path=self.file_path, text=text, rule=self.rule, debug=self.debug).run()
+        text = self.add_fake_page_number(text_format, page_number)
+        self.text = text
 
-            if self.debug:
-                with open(
-                    os.path.join(self.out_path, f"{self.file_name_without_suffix}.txt"),
-                    "w",
-                    encoding="utf-8",
-                ) as f:
-                    f.write(text)
-            self.text = text
-            return text
+        if self.debug:
+            with open(
+                os.path.join(self.out_path, f"{self.file_name_without_suffix}.txt"),
+                "w",
+                encoding="utf-8",
+            ) as f:
+                f.write(self.text)
+            pdf.save(f"{self.out_path}/{self.file_name_without_suffix}_after.pdf")
+        pdf.close()
+        return self.text
 
     def add_fake_page_number(self, text: str, page_number: int) -> str:
         """
@@ -113,41 +137,9 @@ class PdfToText(BaseClass):
         """
         return self.page_nums
 
-    def generate_image_url(self, image_id):
-        return f"{FAKE_URL}/{image_id}.png"
-
-    def generate_image_html(self, image_url):
+    def generate_image_html(self, img_name):
+        img_url = f"{FAKE_URL}/{img_name}"
         if self.rule.get_image_style():
-            return f'<div style="{self.rule.get_image_style()}"><img src="{image_url}"/></div>'
+            return f'<div style="{self.rule.get_image_style()}"><img src="{img_url}"/></div>'
         else:
-            return f'<div style="text-align: center"><img src="{image_url}"/></div>'
-
-    def generate_name_html(self, name):
-        if self.rule.get_image_name_style():
-            return f'<div style="{self.rule.get_image_name_style()}">{name}</div>'
-        else:
-            return f'<div style="width: 100%; text-align: center">{name}</div>'
-
-    def get_random_str_num_of_n(self, n):
-        res = ""
-        for i in range(n):
-            res += str(random.randint(0, 9))
-        return res
-
-    def save_img_file(self, img, name):
-        img.save(
-            os.path.join(
-                self.extract_image_dir,
-                self.get_valid_file_str(name),
-            ),
-            format="PNG",
-        )
-
-    def get_valid_file_str(self, filename):
-        if not filename:
-            return
-
-        for key, value in self.WINDOWS_RESERVED_SYMBOLS.items():
-            filename = filename.replace(key, value)
-
-        return filename
+            return f'<div style="text-align: center"><img src="{img_url}"/></div>'

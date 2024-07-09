@@ -31,8 +31,8 @@ class FormatText(BaseClass):
             except Exception as e:
                 log.error(f"读取文件失败: {e}")
                 raise Exception(f"读取文件失败: {e}")
-
-        text = self.fix_title(self.text)
+        text = self.fix_html(self.text)
+        text = self.fix_title(text)
         text = self.remove_blank(text)
         text = self.remove_redundancy(text)
         text = self.remove_blank(text)
@@ -88,3 +88,19 @@ class FormatText(BaseClass):
             os.makedirs(os.path.dirname(path))
         with open(path, "w") as f:
             f.write(text)
+
+    def fix_html(self, text):
+        """
+        将多行html转为一行
+        """
+        text = re.sub(
+            r"(<div[\w\W]*?</div>)", lambda m: re.sub(r"\s+", "", m.group(0)), text, re.DOTALL
+        )
+        if self.debug:
+            with open(
+                os.path.join(self.out_path, f"fix_html_by_rule_{self.rule.get_rule_name()}.txt"),
+                "w",
+                encoding="utf-8",
+            ) as f:
+                f.write(text)
+        return text
