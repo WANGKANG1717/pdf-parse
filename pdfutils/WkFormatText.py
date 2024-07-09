@@ -72,7 +72,10 @@ class FormatText(BaseClass):
             text = re.sub(rule["before"], rule["after"], text, flags=re.M)
         if self.debug:
             with open(
-                os.path.join(self.out_path, f"fix_title_by_rule_{self.rule.get_rule_name()}.txt"),
+                os.path.join(
+                    self.out_path,
+                    f"{self.file_name}_fix_title_by_rule_{self.rule.get_rule_name()}.txt",
+                ),
                 "w",
                 encoding="utf-8",
             ) as f:
@@ -99,9 +102,13 @@ class FormatText(BaseClass):
             text,
             re.DOTALL,
         )
+        text = text.replace("<div", "<div ").replace("<img", "<img ")
         if self.debug:
             with open(
-                os.path.join(self.out_path, f"fix_html_by_rule_{self.rule.get_rule_name()}.txt"),
+                os.path.join(
+                    self.out_path,
+                    f"{self.file_name}_fix_html_by_rule_{self.rule.get_rule_name()}.txt",
+                ),
                 "w",
                 encoding="utf-8",
             ) as f:
