@@ -28,7 +28,6 @@ class PdfToText(BaseClass):
     # todo 由于page.toimage()导致的pdf尺寸不同，可能导致一些细微的差异，这里需要从长计议
     INVALID_IMG_WIDTH_GAP = 50  # 有效图片的最小宽度差
     INVALID_IMG_HEIGHT_GAP = 50  # 有效图片的最小宽度差
-    NAME_IMG_DISTANCE_GAP = 100  # 关联图片和名字的距离差
     IMAGE_MERGE_WIATH_GAP = 50  # 合并两张图片的最小距离宽度差
     IMAGE_MERGE_HEIGHT_GAP = 25  # 合并两张图片的最小距离高度差
     IMAGE_CONTAIN_GAP = 25  # 判断图片是否包含子图片的误差
@@ -81,32 +80,52 @@ class PdfToText(BaseClass):
                 continue
             log.info(f"正在处理第{page_number}页")
             # 文本提取
-            image_list = page.get_images(full=False)
+            image_list = page.get_images(full=True)
             for img in image_list:
                 if not img[7].startswith("Im"):
                     continue
                 print(img)
-                img_name = f"{self.file_name_without_suffix}_{page.number}_{str(uuid.uuid4()).replace('-', '_')}.jpg"
+                # img_name = f"{self.file_name_without_suffix}_{page.number}_{img[7]}.jpg"
+                img_name = f"{str(uuid.uuid4()).replace('-', '')}.jpg"
                 try:
-                    img_rect = page.get_image_bbox(img[7])
+                    img_rect_list = page.get_image_rects(img, transform=False)
+                    print(img_rect_list)
+                    # xref = img[0]
+                    # img_rect = page.get_image_bbox(xref)
+                    # img_rect = page.get_image_bbox(img[7])
                     # 可以直接利用pymupdf直接保存图片
-                    pix = page.get_pixmap(clip=img_rect)
-                    pix.save(f"{self.out_path}/images/{img_name}")
+                    for img_rect in img_rect_list:
+                        if (
+                            img_rect.width < self.INVALID_IMG_WIDTH_GAP
+                            or img_rect.height < self.INVALID_IMG_HEIGHT_GAP
+                        ):
+                            continue
+                        pix = page.get_pixmap(clip=img_rect)
+                        pix.save(f"{self.out_path}/images/{img_name}")
+                        new_img_rect = pymupdf.Rect(
+                            (
+                                img_rect.x0 - 5,
+                                img_rect.y0 - 5,
+                                img_rect.x1 + 5,
+                                img_rect.y1 + 5,
+                            )
+                        )
+                        page.add_redact_annot(new_img_rect)
+                        page.apply_redactions()
+                        img_info = self.generate_image_html(img_name)
+
+                        page.insert_textbox(img_rect, img_info, fontsize=8, color=(0, 0, 0))
                 except Exception as e:
-                    log.error(f"提取图片{img_name}失败：{e}")
+                    log.error(f"提取图片：{img_name} 失败：{e}")
                     log.error(traceback.format_exc())
-                new_img_rect = pymupdf.Rect(
-                    (
-                        img_rect.x0 - 5,
-                        img_rect.y0 - 5,
-                        img_rect.x1 + 5,
-                        img_rect.y1 + 5,
-                    )
-                )
-                page.add_redact_annot(new_img_rect)
-                page.apply_redactions()
-                img_info = self.generate_image_html(img_name)
-                page.insert_textbox(img_rect, img_info, fontsize=12, color=(0, 0, 0))
+                    continue
+                # page.insert_textbox(
+                #     img_rect,
+                #     img_info,
+                #     fontsize=12,
+                #     encoding="utf-8",
+                #     color=(0, 0, 0),
+                # )
             text += page.get_textpage().extractText(True)
         text_format = FormatText(
             file_path=self.file_path, text=text, rule=self.rule, debug=self.debug
