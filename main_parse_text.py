@@ -130,4 +130,10 @@ def run_in_file():
 
 
 if __name__ == "__main__":
-    run_in_file()
+    # run_in_file()
+    file_path = "./examples/江西省人民政府1.txt"
+    out_path = "./tmp"
+    text = open(file_path, "r", encoding="utf-8").read()
+    app = ParseText(file_name="tmp", text=text, rule=regular_rules_for_江西省人民政府, out_path=out_path, debug=True)
+    app.run()
+    app.save_content_tree(out_path)
