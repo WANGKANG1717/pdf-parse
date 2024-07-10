@@ -126,16 +126,26 @@ class PdfToText(BaseClass):
                 #     encoding="utf-8",
                 #     color=(0, 0, 0),
                 # )
-            text += page.get_textpage().extractText(True)
-        text_format = FormatText(
+            page_text = page.get_textpage().extractText(True)
+            page_text_format = FormatText(
+                file_path=self.file_path,
+                out_path=self.out_path,
+                text=page_text,
+                rule=self.rule,
+                debug=self.debug,
+            ).run()
+            page_text_format = self.add_fake_page_number(page_text_format, page_number)
+            text += page_text_format
+
+        # 总处理
+        all_text_format = FormatText(
             file_path=self.file_path,
             out_path=self.out_path,
             text=text,
             rule=self.rule,
             debug=self.debug,
         ).run()
-        text = self.add_fake_page_number(text_format, page_number)
-        self.text = text
+        self.text = all_text_format
 
         if self.debug:
             with open(
