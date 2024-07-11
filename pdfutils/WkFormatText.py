@@ -70,16 +70,16 @@ class FormatText(BaseClass):
         MATCH_FIX_TITLES = self.rule.get_match_fix_titles()
         for rule in MATCH_FIX_TITLES:
             text = re.sub(rule["before"], rule["after"], text, flags=re.M)
-        if self.debug:
-            with open(
-                os.path.join(
-                    self.out_path,
-                    f"{self.file_name}_fix_title_by_rule_{self.rule.get_rule_name()}.txt",
-                ),
-                "w",
-                encoding="utf-8",
-            ) as f:
-                f.write(text)
+        # if self.debug:
+        #     with open(
+        #         os.path.join(
+        #             self.out_path,
+        #             f"{self.file_name}_fix_title_by_rule_{self.rule.get_rule_name()}.txt",
+        #         ),
+        #         "w",
+        #         encoding="utf-8",
+        #     ) as f:
+        #         f.write(text)
         return text
 
     def save_text(self, text, path):
@@ -103,14 +103,14 @@ class FormatText(BaseClass):
             re.DOTALL,
         )
         text = text.replace("<div", "<div ").replace("<img", "<img ")
-        if self.debug:
-            with open(
-                os.path.join(
-                    self.out_path,
-                    f"{self.file_name}_fix_html_by_rule_{self.rule.get_rule_name()}.txt",
-                ),
-                "w",
-                encoding="utf-8",
-            ) as f:
-                f.write(text)
+        # if self.debug:
+        #     with open(
+        #         os.path.join(
+        #             self.out_path,
+        #             f"{self.file_name}_fix_html_by_rule_{self.rule.get_rule_name()}.txt",
+        #         ),
+        #         "w",
+        #         encoding="utf-8",
+        #     ) as f:
+        #         f.write(text)
         return text
