@@ -95,10 +95,7 @@ class PdfToText(BaseClass):
                     # img_rect = page.get_image_bbox(img[7])
                     # 可以直接利用pymupdf直接保存图片
                     for img_rect in img_rect_list:
-                        if (
-                            img_rect.width < self.INVALID_IMG_WIDTH_GAP
-                            or img_rect.height < self.INVALID_IMG_HEIGHT_GAP
-                        ):
+                        if img_rect.width < self.INVALID_IMG_WIDTH_GAP or img_rect.height < self.INVALID_IMG_HEIGHT_GAP:
                             continue
                         pix = page.get_pixmap(clip=img_rect)
                         pix.save(f"{self.out_path}/images/{img_name}")
@@ -119,23 +116,8 @@ class PdfToText(BaseClass):
                     log.error(f"提取图片：{img_name} 失败：{e}")
                     log.error(traceback.format_exc())
                     continue
-                # page.insert_textbox(
-                #     img_rect,
-                #     img_info,
-                #     fontsize=12,
-                #     encoding="utf-8",
-                #     color=(0, 0, 0),
-                # )
             page_text = page.get_textpage().extractText(True)
-            page_text_format = FormatText(
-                file_path=self.file_path,
-                out_path=self.out_path,
-                text=page_text,
-                rule=self.rule,
-                debug=self.debug,
-            ).run()
-            page_text_format = self.add_fake_page_number(page_text_format, page_number)
-            text += page_text_format
+            text += page_text
 
         # 总处理
         all_text_format = FormatText(
@@ -146,7 +128,6 @@ class PdfToText(BaseClass):
             debug=self.debug,
         ).run()
         self.text = all_text_format
-
         if self.debug:
             with open(
                 os.path.join(self.out_path, f"{self.file_name_without_suffix}.txt"),
