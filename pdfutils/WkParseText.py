@@ -131,7 +131,7 @@ class ParseText(BaseClass):
         用于纠正一些多余的换行
         """
         # 用于标记段落结束的标志
-        PARAGRAPH_END_FLAG = [".", "。", ")", "]", "）", "？"]
+        PARAGRAPH_END_FLAG = [".", "。", ")", "]", "）", "？", "?", "!", "！", "；", ":"]
         text = re.sub("\n[\n ]*", "\n", text, flags=re.M)
         lines = text.split("\n")
 
