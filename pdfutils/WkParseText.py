@@ -81,7 +81,7 @@ class ParseText(BaseClass):
                     encoding="utf-8",
                 ) as f:
                     f.write(self.text)
-
+        
         content_tree = {self.file_name_without_suffix: self.parse_text_recursion(self.text, self.file_name_without_suffix, 1)}
         return content_tree
 
@@ -163,7 +163,7 @@ class ParseText(BaseClass):
             tmp_tree = [
                 # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
                 # 需要一个文本格式化模块
-                self.add_br_to_paragraphs(text),
+                self.add_br_to_paragraphs(redundant_content),
                 tmp_tree__,
             ]
         elif isinstance(title_content, dict):
