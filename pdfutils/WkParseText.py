@@ -60,9 +60,7 @@ class ParseText(BaseClass):
         self.verify_or_make_dir(path)
         json.dump(
             self.content_tree,
-            open(
-                os.path.join(path, self.file_name_without_suffix + ".json"), "w", encoding="utf-8"
-            ),
+            open(os.path.join(path, self.file_name_without_suffix + ".json"), "w", encoding="utf-8"),
             ensure_ascii=False,
         )
 
@@ -84,11 +82,7 @@ class ParseText(BaseClass):
                 ) as f:
                     f.write(self.text)
 
-        content_tree = {
-            self.file_name_without_suffix: self.parse_text_recursion(
-                self.text, self.file_name_without_suffix, 1
-            )
-        }
+        content_tree = {self.file_name_without_suffix: self.parse_text_recursion(self.text, self.file_name_without_suffix, 1)}
         return content_tree
 
     def get_match_titles_of_level_n(self, text, n):
@@ -127,12 +121,27 @@ class ParseText(BaseClass):
                 continue
 
             index = int(index.group())
-            if (pre_index != -1 and (index >= pre_index)) or (
-                pre_index == -1 and index > pre_index
-            ):
+            if (pre_index != -1 and (index >= pre_index)) or (pre_index == -1 and index > pre_index):
                 filtered_titles.append(title)
                 pre_index = index
         return filtered_titles
+
+    def add_br_to_paragraphs(self, text):
+        """
+        用于纠正一些多余的换行
+        """
+        # 用于标记段落结束的标志
+        PARAGRAPH_END_FLAG = [".", "。", ")", "]", "）", "？"]
+        text = re.sub("\n[\n ]*", "\n", text, flags=re.M)
+        lines = text.split("\n")
+
+        for i, line in enumerate(lines):
+            # 如果行尾是段落结束标志之一，则在行尾添加<br/>
+            for tag in PARAGRAPH_END_FLAG:
+                if line.endswith(tag):
+                    lines[i] = line + "<br/>"
+                    break
+        return "\n".join(lines)
 
     # 算法主函数
     def parse_text_recursion(self, text, cur_title, level):
@@ -141,7 +150,7 @@ class ParseText(BaseClass):
 
         if not sub_titles:  # 说明没有找到标题，直接返回内容
             # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
-            return re.sub("\n[\n ]*", "<br/>", text, flags=re.M)
+            return self.add_br_to_paragraphs(text)
 
         log.debug(f"level{level} - {cur_title}: {sub_titles}")
         title_content = self.split_text_by_title(text, sub_titles)
@@ -150,13 +159,11 @@ class ParseText(BaseClass):
             redundant_content, title_content = title_content[0], title_content[1]
             tmp_tree__ = {}
             for title in sub_titles:
-                tmp_tree__[title] = self.parse_text_recursion(
-                    title_content[title], title, level + 1
-                )
+                tmp_tree__[title] = self.parse_text_recursion(title_content[title], title, level + 1)
             tmp_tree = [
                 # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
                 # 需要一个文本格式化模块
-                re.sub("\n[\n ]*", "<br/>", redundant_content, flags=re.M),
+                self.add_br_to_paragraphs(text),
                 tmp_tree__,
             ]
         elif isinstance(title_content, dict):
@@ -208,9 +215,7 @@ class ParseText(BaseClass):
                 break
         return num
 
-    def get_unit_texts_from_content_tree(
-        self, content_tree=None, max_content_length=200, alignment_strategy="down", split_char="|"
-    ) -> list[str]:
+    def get_unit_texts_from_content_tree(self, content_tree=None, max_content_length=200, alignment_strategy="down", split_char="|") -> list[str]:
         """
         得到可以直接存入数据库中的一级单位文本
         :param max_content_length:最大内容长度（除标题）
@@ -219,14 +224,10 @@ class ParseText(BaseClass):
         """
         if not content_tree:
             content_tree = self.get_content_tree()
-        self.unit_texts = self._get_unit_texts_from_content_tree(
-            content_tree, max_content_length, alignment_strategy, split_char
-        )
+        self.unit_texts = self._get_unit_texts_from_content_tree(content_tree, max_content_length, alignment_strategy, split_char)
         return self.unit_texts
 
-    def _get_unit_texts_from_content_tree(
-        self, content, max_content_length, alignment_strategy, split_char
-    ):
+    def _get_unit_texts_from_content_tree(self, content, max_content_length, alignment_strategy, split_char):
         """
         仍然是采用递归获得存入向量数据库中的元数据
         """
@@ -239,15 +240,11 @@ class ParseText(BaseClass):
         elif isinstance(content, list):
             return [
                 content[0],
-                *self._get_unit_texts_from_content_tree(
-                    content[1], max_content_length, alignment_strategy, split_char
-                ),
+                *self._get_unit_texts_from_content_tree(content[1], max_content_length, alignment_strategy, split_char),
             ]
         elif isinstance(content, dict):
             for title in content.keys():
-                sub_unit_texts = self._get_unit_texts_from_content_tree(
-                    content[title], max_content_length, alignment_strategy, split_char
-                )
+                sub_unit_texts = self._get_unit_texts_from_content_tree(content[title], max_content_length, alignment_strategy, split_char)
                 # print(sub_unit_texts)
                 for sub_unit_text in sub_unit_texts:
                     unit_texts.append(f"{title}{split_char}{sub_unit_text}")
