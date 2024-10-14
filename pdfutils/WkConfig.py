@@ -295,12 +295,5 @@ regular_rules_for_城市学院 = RegularRules(
 
 
 REGULAR_RULES: list[RegularRules] = [
-    regular_rules_for_商飞,
-    regular_rules_for_联想1,
-    regular_rules_for_联想2,
-    regular_rules_for_八年集上册物理,
-    regular_rules_for_数据库系统概论,
-    regular_rules_for_软件工程,
-    regular_rules_for_江西省人民政府,
     regular_rules_for_城市学院
 ]
