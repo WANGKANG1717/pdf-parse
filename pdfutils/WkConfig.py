@@ -257,6 +257,43 @@ regular_rules_for_江西省人民政府 = RegularRules(
     start_page=0,
 )
 
+regular_rules_for_城市学院 = RegularRules(
+    rule_name="城市学院正则规则",
+    match_titles=[
+        r"(^第\s*[0-9]+\s*章\s*[\u4e00-\u9fa5]+)|(测试与提高)",  # 1级标题
+        r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9]+$)|(^思考与讨论)|(^习题[0-9]*)|(^测试提高卷[I]+)|(^参考答案[I]+)",  # 2级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 5级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)",  # 6级标题
+        r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+)",  # 7级标题
+    ],
+    match_redundancy=[
+        r"西安交通大学城市学院 计算机组成与体系结构\n",
+        # r"(第[0-9]+ 章.*?[.][.]+.*\d+)|(\d+\.\d+.*?[.][.]+.*\d+)|(\d+\.\d+\.\d+.*?[.][.]+.*\d+)|(I{1,3}|目 录)",
+        r"计算机组成与体系结构[\s\S]+253\n1",
+        r"I\nII\n目 录\n",
+        r"前言[\s\S]*编 者"
+    ],  # 目录信息
+    match_image_names=[
+        r"(图\d+-[\d]+.+)"
+    ],  # 注意这里不要加^和$ 否则会出现找不到图片名称的问题
+    match_table_names=[
+        r"(表\d+[\d.-]*[ ]+.+)",
+    ],
+    match_fix_titles=[
+        {"before": r"(^\d+[ ]+.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
+        {"before": r"(^[0-9]+[.][0-9]+[ ]+.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
+        {"before": r"(^前言[ ]*.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
+        {"before": r"(^.+)\s*[\n]*([.]{10,})\s*(\d+)\s*$", "after": r"\g<1> \g<2> \g<3>"},
+    ],
+    image_name_pos="bottom",
+    start_page=2,
+    image_style=None,  # 为空则使用默认样式 # todo
+    image_name_style=None,  # 为空则使用默认样式 # todo
+)
+
+
 REGULAR_RULES: list[RegularRules] = [
     regular_rules_for_商飞,
     regular_rules_for_联想1,
@@ -265,4 +302,5 @@ REGULAR_RULES: list[RegularRules] = [
     regular_rules_for_数据库系统概论,
     regular_rules_for_软件工程,
     regular_rules_for_江西省人民政府,
+    regular_rules_for_城市学院
 ]

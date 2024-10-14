@@ -91,6 +91,16 @@ class ParseText(BaseClass):
 
         match_rule = self.rule.get_match_titles()[n - 1]
         titles = re.findall(match_rule, text, re.M)
+        filtered_titles = []
+        for group in titles:
+            empty_matches = [item for item in group if not item]  # 过滤掉空字符串
+            non_empty_matches = [item for item in group if item]  # 过滤掉空字符串
+            if empty_matches:
+                filtered_titles.append(non_empty_matches[0])
+            else:
+                filtered_titles.append(group)
+        titles = filtered_titles
+        # print(n, titles)
 
         if titles:
             log.debug(f"match_rule: {match_rule}")
