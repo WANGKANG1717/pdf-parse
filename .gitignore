@@ -24,3 +24,6 @@ main*.py
 *.jpeg
 *.gif
 /test*.py
+*.json
+tmp
+*.txt
