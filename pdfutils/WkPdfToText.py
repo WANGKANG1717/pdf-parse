@@ -19,13 +19,9 @@ from pdfutils.WkConfig import get_fake_page_number
 from pdfutils.WkBaseClass import BaseClass
 from pdfutils.WkFormatText import FormatText
 
-""" 
-20240705 使用pymupdf重构
-"""
-
 
 class PdfToText(BaseClass):
-    # todo 由于page.toimage()导致的pdf尺寸不同，可能导致一些细微的差异，这里需要从长计议
+    # todo 由于page.toimage()导致的pdf尺寸不同，可能导致一些细微的差异，需要进一步讨论
     INVALID_IMG_WIDTH_GAP = 50  # 有效图片的最小宽度差
     INVALID_IMG_HEIGHT_GAP = 50  # 有效图片的最小宽度差
     IMAGE_MERGE_WIATH_GAP = 50  # 合并两张图片的最小距离宽度差

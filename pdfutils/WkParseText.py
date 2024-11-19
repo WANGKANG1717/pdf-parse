@@ -149,7 +149,7 @@ class ParseText(BaseClass):
         sub_titles = self.get_match_titles_of_level_n(text, level)
 
         if not sub_titles:  # 说明没有找到标题，直接返回内容
-            # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
+            # todo 递归叶节点
             return self.add_br_to_paragraphs(text)
 
         log.debug(f"level{level} - {cur_title}: {sub_titles}")
@@ -161,7 +161,7 @@ class ParseText(BaseClass):
             for title in sub_titles:
                 tmp_tree__[title] = self.parse_text_recursion(title_content[title], title, level + 1)
             tmp_tree = [
-                # todo 递归叶节点，这里的处理方案是直接压缩成一行，后续考虑使用大模型进行格式化文本
+                # todo 递归叶节点
                 # 需要一个文本格式化模块
                 self.add_br_to_paragraphs(redundant_content),
                 tmp_tree__,
@@ -174,7 +174,7 @@ class ParseText(BaseClass):
         return tmp_tree
 
     def split_text_by_title(self, text, titles):
-        """这里有一个特殊情况，上级标题和当前标题之间还有一段内容，这种情况需要进行特殊判断"""
+        """特殊情况: 上级标题和当前标题之间还有一段内容，需要特殊判断"""
         title_content = {}
         redundant_content, text = text.split(titles[0], 1)
 
@@ -198,7 +198,7 @@ class ParseText(BaseClass):
             return [redundant_content, title_content]
 
     def get_index(self, text: str):
-        """这个拿到index的算法目前还是有点问题的"""
+        # todo 这里的实现有待改进
         if re.match("第(.+)章", text):  # 这里有明显的bug，只考虑了单数的汉字，没有考虑较大的数字
             num_hanzi = re.match("第(.+)章", text).group(1)
             num = self.NUM_MAP[num_hanzi]
@@ -251,7 +251,6 @@ class ParseText(BaseClass):
         return unit_texts
 
     def split_content(self, content: str, max_content_length, alignment_strategy):
-        """这里的最大内容长度并不是很准确，有可能会出现比这个长度更大/小的内容串，但是一般不会出现太大的偏差，并且我认为在这上面较真是不值得的"""
         sub_contents = content.split("。")
         tmp = []
         for con in sub_contents:

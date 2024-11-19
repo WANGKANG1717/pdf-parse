@@ -16,6 +16,7 @@ upload
 tmp
 output
 *.txt
+!requirements.txt
 .VSCodeCounter
 main*.py
 *.png

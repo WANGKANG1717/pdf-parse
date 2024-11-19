@@ -28,8 +28,6 @@ class BaseClass:
         **kwargs,
     ):
         """
-        !!! warning: debug参数将在后续版本移除，改为通过log的输出等级控制输出信息粒度 !!!
-
         带*参数为所有类都需要提供的，其中file_path和text必须提供一个 rule为正则规则，所有类必须提供
         :param file_path: * 输入文件路径 当text为空时，必须给定file_path，作为解析文件
         :param text: * 输入文本 当file_path为空时 必须给定text，作为解析内容

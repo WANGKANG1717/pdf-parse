@@ -7,22 +7,6 @@
 # @Brief    : 配置文件
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
-"""
-配置说明
-一、目前是打算这样设计的： ## 已经完成 ##
-    1. 针对一类pdf优化一套正则、这样后续遇到新的类型的pdf时，不需要修改原有的正则，只需要新增一套即可。
-    2. 正则规则选择算法，考虑到文本解析的速度，目前是打算使用解析后的深度作为评判标准，深度越深，说明解析效果越好
-二、图片提取算法：  ## 已经完成 ##  
-    1. 还是要修改一下pdfTotext算法，一页一页的进行解析，直接计算好url嵌入到文本中，后续构建内容树时，
-       按照图片url的特点针对性进行提取即可
-三、最优正则选择 ## 已经完成 ##
-四、标题修正 # todo 
-五、图片地址符号替代 ## 已经完成 ##
-六、配置类完善  ## 已经完成 ##
-七、充分利用SelectBestRegularRules的信息 ## 已经完成 ##
-    SelectBestRegularRules返回!pdf类型!、!提取的各级标题!、!最优正则!、!解析出来的文本!、、、、
-    进一步提升解析效率
-"""
 import re
 from pdfutils.WkRegularRules import RegularRules
 
@@ -84,9 +68,7 @@ regular_rules_for_商飞 = RegularRules(
         r"(^\d+$)",
         r"(^目[ ]*次$)",
     ],  # 目录信息
-    match_image_names=[
-        r"(图\d+[\d.-]*[ ]+.+)"
-    ],  # 注意这里不要加^和$ 否则会出现找不到图片名称的问题
+    match_image_names=[r"(图\d+[\d.-]*[ ]+.+)"],  # 注意这里不要加^和$ 否则会出现找不到图片名称的问题
     match_table_names=[
         r"(表\d+[\d.-]*[ ]+.+)",
     ],

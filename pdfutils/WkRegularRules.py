@@ -37,7 +37,7 @@ class RegularRules:
     image_name_pos = "auto"  # 图片名字位置，默认在图片下方 bottom/top/auto
     table_name_pos = "auto"  # 表格名字位置，默认在表格下方 bottom/top/auto
     start_page = 1  # 开始页码
-    image_style = None  # todo 暂时不打算做
+    image_style = None  # todo
     image_name_style = None  # todo
 
     def __init__(

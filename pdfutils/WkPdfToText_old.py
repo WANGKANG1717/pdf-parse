@@ -21,7 +21,7 @@ from pdfutils.WkBaseClass import BaseClass
 
 
 class PdfToText(BaseClass):
-    # todo 由于page.toimage()导致的pdf尺寸不同，可能导致一些细微的差异，这里需要从长计议
+    # todo 由于page.toimage()导致的pdf尺寸不同，可能导致一些细微的差异，需要进一步讨论
     INVALID_IMG_WIDTH_GAP = 50  # 有效图片的最小宽度差
     INVALID_IMG_HEIGHT_GAP = 50  # 有效图片的最小宽度差
     NAME_IMG_DISTANCE_GAP = 100  # 关联图片和名字的距离差
