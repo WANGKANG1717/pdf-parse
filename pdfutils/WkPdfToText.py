@@ -125,12 +125,10 @@ class PdfToText(BaseClass):
         ).run()
         self.text = all_text_format
         if self.debug:
-            with open(
-                os.path.join(self.out_path, f"{self.file_name_without_suffix}_format.txt"),
-                "w",
-                encoding="utf-8",
-            ) as f:
-                f.write(self.text)
+            with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_source_text_after.txt"), "w", encoding="utf-8") as f:
+                f.write(text)
+            with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_format.txt"), "w", encoding="utf-8") as f:
+                f.write(all_text_format)
             pdf.save(f"{self.out_path}/{self.file_name_without_suffix}_after.pdf")
         pdf.close()
         return self.text
