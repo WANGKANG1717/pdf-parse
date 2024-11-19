@@ -19,6 +19,7 @@ log.time_format = "%Y-%m-%d %H:%M:%S"
 
 class ParseText(BaseClass):
     MAXIMUM_TITLE_INDEX = 30
+    MAXIMUM_TITLE_INDEX_GAP = 2
     NUM_MAP = {
         "零": 0,
         "一": 1,
@@ -125,7 +126,7 @@ class ParseText(BaseClass):
                 continue
 
             index = int(index.group())
-            if (pre_index != -1 and (index >= pre_index)) or (pre_index == -1 and index > pre_index):
+            if (pre_index != -1 and (pre_index <= index <= pre_index + self.MAXIMUM_TITLE_INDEX_GAP)) or (pre_index == -1 and index > pre_index):
                 filtered_titles.append(title)
                 pre_index = index
         return filtered_titles
