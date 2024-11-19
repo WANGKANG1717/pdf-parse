@@ -18,6 +18,7 @@ log.time_format = "%Y-%m-%d %H:%M:%S"
 
 
 class ParseText(BaseClass):
+    MAXIMUM_TITLE_INDEX = 30
     NUM_MAP = {
         "零": 0,
         "一": 1,
@@ -81,7 +82,7 @@ class ParseText(BaseClass):
                     encoding="utf-8",
                 ) as f:
                     f.write(self.text)
-        
+
         content_tree = {self.file_name_without_suffix: self.parse_text_recursion(self.text, self.file_name_without_suffix, 1)}
         return content_tree
 
@@ -118,6 +119,9 @@ class ParseText(BaseClass):
             index = re.match(r"(^\d+)", title)
             if not index:  # 标题中没有数字，不进行过滤
                 filtered_titles.append(title)
+                continue
+
+            if int(index.group()) > self.MAXIMUM_TITLE_INDEX:
                 continue
 
             index = int(index.group())
