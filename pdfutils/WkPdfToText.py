@@ -126,7 +126,7 @@ class PdfToText(BaseClass):
         self.text = all_text_format
         if self.debug:
             with open(
-                os.path.join(self.out_path, f"{self.file_name_without_suffix}.txt"),
+                os.path.join(self.out_path, f"{self.file_name_without_suffix}_format.txt"),
                 "w",
                 encoding="utf-8",
             ) as f:
