@@ -86,10 +86,10 @@ class FormatText(BaseClass):
         将多行html转为一行
         """
         text = re.sub(
-            r"(<div[\w\W]*?</[div\s]{3}>)",
+            r"(<div[\w\W]*?>[\w\W]*?>[\w\W]*?>)",
             lambda m: re.sub(r"\n+", "", m.group(0)),
             text,
-            re.DOTALL,
+            re.M,
         )
         text = text.replace("<div", "<div ").replace("<img", "<img ")
         return text
