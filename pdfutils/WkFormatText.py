@@ -87,9 +87,9 @@ class FormatText(BaseClass):
         """
         text = re.sub(
             r"(<div[\w\W]*?>[\w\W]*?>[\w\W]*?>)",
-            lambda m: re.sub(r"\n+", "", m.group(0)),
+            lambda m: re.sub(r"\s", "", m.group(0)),
             text,
-            re.M,
+            re.DOTALL,
         )
         text = text.replace("<div", "<div ").replace("<img", "<img ")
         return text
