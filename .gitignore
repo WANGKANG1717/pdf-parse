@@ -27,3 +27,4 @@ main*.py
 *.json
 tmp
 *.txt
+*.pdf
