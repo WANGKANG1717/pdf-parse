@@ -26,7 +26,8 @@ def run_in_dir():
 
 def run_in_file():
     dir_name = "商飞"
-    file_name = "机翼结构通用设计要求-水印.pdf"
+    file_name = "结构机加件设计要求.pdf"
+    # file_name = "机翼结构通用设计要求-水印.pdf"
     # file_name = "后缘口盖结构设计规范.pdf"
     # dir_name = "扫描件"
     # file_name = "浙江省人民政府文件.pdf"

@@ -11,41 +11,41 @@ from pdfutils.WkPdfToContentTree import PdfToContentTree
 from pdfutils.WkConfig import *
 import time
 import json
+import os
 
 from pdfutils.WkLog_new import log, INFO, ERROR, DEBUG
 
 log.config.level = DEBUG
 
-if __name__ == "__main__":
-    start_time = time.time()
+
+def run_in_one_file(file_path, debug=False):
     out_path = "./tmp"
+    file_name = os.path.basename(file_path)
+    file_name_without_ext = os.path.splitext(file_name)[0]
     app = PdfToContentTree(
-        # file_path="pdf/商飞_merge/760.pdf",
-        # file_path="pdf\商飞\第12册(飞行控制系统和液压系统设计).pdf",
-        # file_path="./pdf/商飞_merge/33.pdf",
-        # file_path="./pdf/商飞/机翼结构通用设计要求.pdf",
-        # file_path="./pdf/商飞/123123_12312312_123123222_后缘口盖结构设计规范.pdf",
-        # file_path="./pdf/商飞/大飞机出版工程——民用飞机总体设计.pdf",
-        # file_path="pdf/商飞/结构机加件设计要求.pdf",
-        # file_path="pdf/商飞/系统支架结构设计规范.pdf",
-        # file_path="pdf/商飞_new/吊挂连接结构静强度分析方法.pdf",
-        # file_path="pdf/商飞_new/扰流板悬挂接头设计规范.pdf",
-        # file_path="pdf/商飞_new/翼身连接及中外翼对接静强度分析方法.pdf",
-        # file_path="pdf/商飞_new/油箱密封设计指南.pdf",
-        # file_path="./pdf/扫描件/浙江省人民政府文件.pdf",
-        # file_path="./pdf/教科书/八年级上册物理.pdf",
-        # file_path="./pdf/教科书/八年级下册物理.pdf",
-        # file_path="./pdf/教科书/541c5cb6_2890_11ef_bde0_94e6f75f13d7.pdf",
-        # file_path='C:/Users/WANGKANG/Downloads/359bf320_34f0_11ef_b08f_1739602184f5.pdf',
-        # file_path="./pdf/教科书/123.pdf",
-        # file_path="./pdf/教科书/六年级道德与政治.pdf",
+        file_path=file_path,
         rules=REGULAR_RULES,
         out_path=out_path,
-        debug=True,
+        debug=debug,
     )
     content_tree = app.run()
-    with open(f"{out_path}/result.json", "w", encoding="utf-8") as f:
+    with open(f"{out_path}/{file_name_without_ext}.json", "w", encoding="utf-8") as f:
         json.dump(content_tree, f, ensure_ascii=False)
+
+
+def run_in_folder(folder_path):
+    file_list = os.listdir(folder_path)
+    for file_name in file_list:
+        file_path = os.path.join(folder_path, file_name)
+        if os.path.isfile(file_path):
+            run_in_one_file(file_path)
+
+
+if __name__ == "__main__":
+    start_time = time.time()
+    # run_in_one_file("pdf\机体标准规范10份\CDS0148_B_民用飞机密封材料选用要求.pdf")
+    run_in_folder("./pdf/20240612_内部标准液压10份")
+    # run_in_one_file("pdf/20240612_内部标准液压10份/CDS2203_B_民用飞机液压电动泵安装设计准则.pdf", debug=True)
     end_time = time.time()
     print(
         f"Time used: {(end_time - start_time)}s",
