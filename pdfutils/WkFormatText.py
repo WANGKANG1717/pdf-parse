@@ -30,11 +30,23 @@ class FormatText(BaseClass):
             except Exception as e:
                 log.error(f"读取文件失败: {e}")
                 raise Exception(f"读取文件失败: {e}")
-        text = self.fix_title(self.text)
+        text = self.remove_redundancy(self.text)
         text = self.remove_blank(text)
-        text = self.remove_redundancy(text)
+
+        if self.debug:
+            self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_remove_redundancy.txt"))
+
+        text = self.fix_title(text)
         text = self.remove_blank(text)
+
+        if self.debug:
+            self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_fix_title.txt"))
+
         text = self.fix_html(text)
+
+        if self.debug:
+            self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_fix_html.txt"))
+
         # text = self.restore_paragraph(text)
         return text
 
@@ -78,7 +90,7 @@ class FormatText(BaseClass):
         """
         if not os.path.exists(os.path.dirname(path)):
             os.makedirs(os.path.dirname(path))
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             f.write(text)
 
     def fix_html(self, text):
