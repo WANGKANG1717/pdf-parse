@@ -52,8 +52,6 @@ def replace_fake_url(text):
 # @Author: WANGKANG
 # @Brief : 商飞正则规则
 match_redundancy_商飞 = [
-    r"(CDS[0-9]{4}[ \n]*版本:[ ]*[A-Z])",
-    r"(版本[ \n]*CDS[0-9]{4}[ \n]*:[ ]*[A-Z])",
     r".*[. ]{15}.*\r?\n",  # 用于去除目录
     r"(第[\d ]+页[ ]*共[\d ]+页)",
     r"(^\d+$)",
@@ -78,13 +76,26 @@ match_redundancy_商飞 = [
     r"版权声明",
     r"本文件含有中国商用飞机有限责任公司的商业秘密，未经中国商用飞机有限责任公司批准，不可",
     r"将本文件或其中部分复印或引用到其他文件中，用于制造或其他目的。",
+    r"会签栏\n单位/部门\n签名\n单位/部门\n签名\n单位/部门\n签名",
+    r"更改记录\n版本\n更改说明\n日期",
+    r"A\n新发\n\d+",
+    r"CDS\d+\n:A\n版本",
+    r"[_]{10,}",
+    r"CDS\d+[ \n]*版本:[ \n]*\w+",
+    r"(版本[ \n]*CDS[0-9]{4}[ \n]*:[ ]*[A-Z])",
+    r"CDS\d+\n\w+\n版本",
+    r"(CDS[0-9]{4}[ \n]*版本:[ ]*[A-Z])",
+    r"",
+    r"本文件含有中国商用飞机有限责任公司的商业秘密，",
+    r"未经中国商用飞机有限责任公司批准，[\n ]*不可",
+    r"42:31",
 ]
 
 match_fix_titles_商飞 = [
     {"before": r"(^[0-9]+)\n([\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/]+)", "after": r"\g<1> \g<2>"},
     {"before": r"(^[0-9]+[.][0-9]+)\n([\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/]+$)", "after": r"\g<1> \g<2>"},
     {"before": r"(^[0-9]+[.][0-9]+[.][0-9]+)\n(.+$)", "after": r"\g<1> \g<2>"},
-    {"before": r"前[\n]*言", "after": r"前言"},
+    {"before": r"前[\n ]*言", "after": r"前言"},
     {"before": r"(^\d+.*)\n(.+[.]{10,})", "after": r"\g<1> \g<2>"},
     {"before": r"(^\d+[ ]+.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
     {"before": r"(^[0-9]+[.][0-9]+[ ]+.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
@@ -95,6 +106,19 @@ match_fix_titles_商飞 = [
     {"before": r"(^图\d+)\n(.+)", "after": r"\g<1> \g<2>"},
     {"before": r"(^表\d+)\n(.+)", "after": r"\g<1> \g<2>"},
     {"before": r"(附[ ]*录[ ]*[A-Z]+)[ \n]+(.+)", "after": r"\g<1> \g<2>"},
+    {"before": r"(^\d+)[ ]*\n(.+)", "after": r"\g<1> \g<2>"},
+    {"before": r"(\w+\))[ \n]+(.+)\n；", "after": r"\g<1> \g<2>；"},
+    {"before": r"(\w+\))[ \n]+(.+)\n。", "after": r"\g<1> \g<2>。"},
+    {"before": r"(^\w\)[\w\W]+?[。；])", "after": lambda m: re.sub(r"\n", "", m.group(0))},
+    {"before": r"(──[ ]*(.+)\n；)", "after": r"── \g<1>；"},
+    {"before": r"(^C[A-Z]S[0-9]{3,}[ \n]*.{10,})", "after": lambda m: re.sub(r"\n", "", m.group(0))},
+    {"before": r"(^C[A-Z]S[0-9]{3,})[ \n]*(.{10,})", "after": r"\g<1> \g<2> <br />"},
+    {"before": r"(^C[A-Z]S-[A-Z]{2}-[0-9]{3,}[ \n]*.+)", "after": lambda m: re.sub(r"\n", "", m.group(0))},
+    {"before": r"(^C[A-Z]S-[A-Z]{2}-[0-9]{3,})[ \n]*(.+)", "after": r"\g<1> \g<2> <br />"},
+    {"before": r"(^C[A-Z]S[0-9]{3,}[ \n]*[A-Z][ \n]*.+)", "after": lambda m: re.sub(r"\n", "", m.group(0))},
+    {"before": r"(^C[A-Z]S[0-9]{3,})[ \n]*([A-Z])[ \n]*(.+)", "after": r"\g<1> \g<2> \g<3> <br />"},
+    {"before": r"(CCAR-[0-9]{2,}-[A-Z][0-9][ \n]*.{10,})", "after": lambda m: re.sub(r"\n", "", m.group(0))},
+    {"before": r"(^C[A-Z]S[0-9]{3,})[ \n]*([A-Z])[ \n]*(.+)", "after": r"\g<1> \g<2> \g<3> <br />"},
 ]
 
 regular_rules_for_商飞 = RegularRules(
@@ -308,10 +332,10 @@ regular_rules_for_江西省人民政府 = RegularRules(
 REGULAR_RULES: list[RegularRules] = [
     regular_rules_for_商飞,
     regular_rules_for_商飞2,
-    regular_rules_for_联想1,
-    regular_rules_for_联想2,
-    regular_rules_for_八年集上册物理,
-    regular_rules_for_数据库系统概论,
-    regular_rules_for_软件工程,
-    regular_rules_for_江西省人民政府,
+    # regular_rules_for_联想1,
+    # regular_rules_for_联想2,
+    # regular_rules_for_八年集上册物理,
+    # regular_rules_for_数据库系统概论,
+    # regular_rules_for_软件工程,
+    # regular_rules_for_江西省人民政府,
 ]
