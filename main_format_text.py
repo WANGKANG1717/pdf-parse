@@ -18,7 +18,8 @@ if __name__ == "__main__":
     # text = PdfToTextByOcr("./pdf/扫描件/浙江省人民政府文件.pdf").run()
     # with open("./output_raw.txt", "w", encoding="utf-8") as f:
     #     f.write(text)
-    app = FormatText(file_path="./tmp/CDS2203_B_民用飞机液压电动泵安装设计准则_source_text.txt", rule=regular_rules_for_商飞)
+    app = FormatText(file_path="./tmp/CDS5823_A_民用飞机短舱结构防火密封设计要求_source_text_after.txt", rule=regular_rules_for_商飞)
     text = app.run()
     with open("./output22.txt", "w", encoding="utf-8") as f:
         f.write(text)
+    
