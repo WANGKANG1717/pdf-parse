@@ -53,7 +53,10 @@ def replace_fake_url(text):
 # @Brief : 商飞正则规则
 # 一定不要忘记后面的, 不会报错，但是会影响后面的正则
 match_redundancy_商飞 = [
-    r"^[0-9.]+[ \n]+.+[. ]{15}.*",  # 用于去除目录
+    r"(附[ ]*录[ ]*[A-Z]+[ \n]+.+[.]{10,}[ ]*\d+)",
+    r"^[0-9]+[.][0-9]+[ ]*\n.+[ ]*\d+",
+    r"^[0-9]+[.]*\d*.+\n[.]+[ \n]*\d+",
+    r"^[0-9]+[ \n]+.+[. ]{15}.*",  # 用于去除目录
     r".*[. ]{15}.*",  # 用于去除目录
     r"Contents[ \n]*（目[ \n]*次）",
     r"(第[\d ]+页[ ]*共[\d ]+页)",
@@ -115,7 +118,7 @@ match_fix_titles_商飞 = [
     {"before": r"(^图\d+)\n(.+)", "after": r"\g<1> \g<2>"},
     {"before": r"(^表\d+)\n(.+)", "after": r"\g<1> \g<2>"},
     {"before": r"(附[ ]*录[ ]*[A-Z]+)[ \n]+(.+)", "after": r"\g<1> \g<2>"},
-    {"before": r"(^\d+)[ ]*\n(.+)", "after": r"\g<1> \g<2>"},
+    # {"before": r"(^\d+)[ ]*\n(.+)", "after": r"\g<1> \g<2>"},
     {"before": r"(\w+\))[ \n]+(.+)\n；", "after": r"\g<1> \g<2>；"},
     {"before": r"(\w+\))[ \n]+(.+)\n。", "after": r"\g<1> \g<2>。"},
     {"before": r"(^\w\)[\w\W]+?[。；.\)])", "after": lambda m: re.sub(r"\n", "", m.group(0))},
@@ -129,7 +132,7 @@ match_fix_titles_商飞 = [
     {"before": r"(CCAR-[0-9]{2,}-[A-Z][0-9][ \n]*.{10,})", "after": lambda m: re.sub(r"\n", "", m.group(0))},
     {"before": r"(^C[A-Z]S[0-9]{3,})[ \n]*([A-Z])[ \n]*(.+)", "after": r"\g<1> \g<2> \g<3> <br />"},
     {
-        "before": r"(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,})|(\n[0-9]+ .+)|(\n[0-9]+[.][0-9]+)))",
+        "before": r"(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,})|(\n[0-9]+ .+)|(\n[0-9]+[.][0-9]+)|(^附[ ]*录[ ]*[A-Z]+ .+$)|(^前[ ]*言$)|()))",
         "after": lambda m: re.sub(r"\n", " ", m.group(0)) + " <br />",
     },
 ]
@@ -137,7 +140,7 @@ match_fix_titles_商飞 = [
 regular_rules_for_商飞 = RegularRules(
     rule_name="商飞正则规则",
     match_titles=[
-        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]+$|^前 言$|^前言$|^附[ ]*录[ ]*[A-Z]+ .+$)",  # 1级标题
+        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{4,}$|^前[ ]*言$|^1[ ]*范[ ]*围$|^附[ ]*录[ ]*[A-Z]+ .+$)",  # 1级标题
         r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]+$)",  # 2级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
@@ -165,7 +168,7 @@ regular_rules_for_商飞 = RegularRules(
 regular_rules_for_商飞2 = RegularRules(
     rule_name="商飞正则规则2",
     match_titles=[
-        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]+$)",
+        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{4,}$)",
         r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]+$)",  # 2级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
