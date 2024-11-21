@@ -30,20 +30,18 @@ class FormatText(BaseClass):
             except Exception as e:
                 log.error(f"读取文件失败: {e}")
                 raise Exception(f"读取文件失败: {e}")
-        text = self.remove_redundancy(self.text)
+        text = self.text
+        text = self.remove_redundancy(text)
         text = self.remove_blank(text)
-
         if self.debug:
             self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_remove_redundancy.txt"))
 
         text = self.fix_title(text)
         text = self.remove_blank(text)
-
         if self.debug:
             self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_fix_title.txt"))
 
         text = self.fix_html(text)
-
         if self.debug:
             self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_fix_html.txt"))
 
