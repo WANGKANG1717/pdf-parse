@@ -6,12 +6,79 @@
 # @Filepath : pdfutils\WkUtils.py
 # @Brief    : 一些有用的工具
 # Copyright 2024 WANGKANG, All Rights Reserved.
+import json
+import uuid
 import re
 
 
 def extract_yinyong_info_from_text(text):
+    """提取引用关系依赖关键词"""
     res = re.findall("\n([\w-]+\d+\s[\u4e00-\u9fa5a-zA-Z0-9 ,]+)", text)
     res_list = []
     for i in res:
         res_list.append(i.replace("\n", " "))
     return res_list
+
+
+def parse_json(total_course: dict):
+    """解析json文件，生成可供前端渲染的树形结构数据。"""
+    course_name = list(total_course.keys())[0]
+    course_info_list = total_course.get(course_name)
+    print(course_info_list)
+
+    res = []
+    for course_info in course_info_list:
+        res.extend(parse_json_(list(course_info.values())[0], list(course_info.keys())[0]))
+
+    return res
+
+
+def parse_json_(course_info_list: list | dict | str, name):
+    if type(course_info_list) == list:
+        parse_res = {
+            "key": str(uuid.uuid4()),
+            "label": name,
+            "content": course_info_list[0],
+            "children": parse_json_(course_info_list[1], name),
+        }
+        return [parse_res]
+    elif type(course_info_list) == dict:
+        res = []
+        for key, value in course_info_list.items():
+            if type(value) == str:
+                parse_res = {
+                    "key": str(uuid.uuid4()),
+                    "label": key,
+                    "content": value,
+                    "children": [],
+                }
+                res.append(parse_res)
+            elif type(value) == list:
+                parse_res = parse_json_(value, key)
+                res.extend(parse_res)
+            elif type(value) == dict:
+                parse_res = {
+                    "key": str(uuid.uuid4()),
+                    "label": key,
+                    "content": "",
+                    "children": parse_json_(value, key),
+                }
+                res.append(parse_res)
+        return res
+    # elif type(course_info_list) == str:
+    #     parse_res = {
+    #         "key": str(uuid.uuid4()),
+    #         "label": name,
+    #         "content": course_info_list,
+    #         "children": [],
+    #     }
+    #     return [parse_res]
+
+
+if __name__ == "__main__":
+    input_path = "./input.json"
+    output_path = "./output.json"
+    input_json = json.load(open(input_path, "r", encoding="utf-8"))
+    # print(input_json)
+    res = parse_json(input_json)
+    json.dump(res, open(output_path, "w", encoding="utf-8"), ensure_ascii=False, indent=4)
