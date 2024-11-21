@@ -114,7 +114,7 @@ match_fix_titles_商飞 = [
     {"before": r"(^前言[ ]*.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
     {"before": r"(^.+)\s*[\n]*([.]{10,})\s*(\d+)\s*$", "after": r"\g<1> \g<2> \g<3>"},
     {"before": r"(^[a-z]\))\n(.+$)", "after": r"\g<1> \g<2>"},
-    {"before": r"(^参[\n]*考[\n]*文[\n]*献)", "after": r"参考文献"},
+    {"before": r"(^参[ \n]*考[ \n]*文[ \n]*献)", "after": r"参考文献"},
     {"before": r"(^图\d+)\n(.+)", "after": r"\g<1> \g<2>"},
     {"before": r"(^表\d+)\n(.+)", "after": r"\g<1> \g<2>"},
     {"before": r"(附[ ]*录[ ]*[A-Z]+)[ \n]+(.+)", "after": r"\g<1> \g<2>"},
@@ -135,12 +135,17 @@ match_fix_titles_商飞 = [
         "before": r"(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,})|(\n[0-9]+ .+)|(\n[0-9]+[.][0-9]+)|(^附[ ]*录[ ]*[A-Z]+ .+$)|(^前[ ]*言$)|()))",
         "after": lambda m: re.sub(r"\n", " ", m.group(0)) + " <br />",
     },
+    {
+        "before": r"(^\[\d+\][ ]*[\w\W\n]+?)(?=\n\[\d+\])",
+        "after": lambda m: re.sub(r"\n", " ", m.group(0)) + " <br />",
+    },
+    {"before": r"(<br\s*/?>\s*){2,}", "after": r"<br />\n"},
 ]
 
 regular_rules_for_商飞 = RegularRules(
     rule_name="商飞正则规则",
     match_titles=[
-        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{4,}$|^前[ ]*言$|^1[ ]*范[ ]*围$|^附[ ]*录[ ]*[A-Z]+ .+$)",  # 1级标题
+        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{4,}$|^前[ ]*言$|^1[ ]*范[ ]*围$|^附[ ]*录[ ]*[A-Z]+ .+$|参考文献|^4 缩略语|^5 要求|^5 概述)",  # 1级标题
         r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]+$)",  # 2级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
