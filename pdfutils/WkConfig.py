@@ -53,6 +53,7 @@ def replace_fake_url(text):
 # @Brief : 商飞正则规则
 # 一定不要忘记后面的, 不会报错，但是会影响后面的正则
 match_redundancy_商飞 = [
+    r"(前[ \n]*言[ \n]*[.]{10,}[ \n]*\d+)",
     r"(附[ ]*录[ ]*[A-Z]+[ \n]+.+[.]{10,}[ ]*\d+)",
     r"^[0-9]+[.][0-9]+[ ]*\n.+[ ]*\d+",
     r"^[0-9]+[.]*\d*.+\n[.]+[ \n]*\d+",
@@ -61,7 +62,7 @@ match_redundancy_商飞 = [
     r"Contents[ \n]*（目[ \n]*次）",
     r"(第[\d ]+页[ ]*共[\d ]+页)",
     # r"(^\d+$)",
-    r"(^目[ ]*次$)",
+    r"(^目[ \n]*次$)",
     r"[0-9]{6} [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}",
     r"([0-9]{6} [0-9]{2}\n-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})",
     r"([0-9]{6} [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:\n-[0-9]{2})",
@@ -86,10 +87,10 @@ match_redundancy_商飞 = [
     r"本文件含有中国商用飞机有限责任公司的商业秘密，未经中国商用飞机有限责任公司批准，不可",
     r"将本文件或其中部分复印或引用到其他文件中，用于制造或其他目的。",
     r"会签栏\n单位/部门\n签名\n单位/部门\n签名\n单位/部门\n签名",
-    r"更改记录\n版本\n更改说明\n日期",
-    r"A\n新发\n\d+",
+    # r"更改记录\n版本\n更改说明\n日期",
+    # r"A\n新发\n\d+",
     r"CDS\d+\n:A\n版本",
-    r"[_]{10,}",
+    # r"[_]{10,}",
     r"CDS\d+[ \n]*版本:[ \n]*\w+",
     r"(版本[ \n]*CDS[0-9]{4}[ \n]*:[ ]*[A-Z])",
     r"CDS\d+\n\w+\n版本",
@@ -101,13 +102,18 @@ match_redundancy_商飞 = [
     r"CDS\d+版本（REV）：[A-Z]+",
     r"(SHEET[ \n]*[0-9]+[ \n]*OF[ \n]*[0-9]+)",
     r"\(THE[\w\W]+?COMAC[\w\W]+?WRITING BY COMAC.\)",
+    r"^i[ \n]*\d+[ \n]B$",
+    r"^CDS[0-9]+[ \n]*:[ \n]*[A-Z]+\n版本",
+    r"^CDS[0-9]+[ \n]*:[ \n]*[A-Z]+\ni" r"^CDS[0-9]+[ \n]*:[ \n]*[A-Z]+",
+    r"会签栏[ \n]*单位/部门[ \n]*签名[ \n]*单位/部门[ \n]*签名[ \n]*单位/部门[ \n]*签名",
+    r"^i$"
 ]
 
 match_fix_titles_商飞 = [
     {"before": r"(^[0-9]+)\n([\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/]+)", "after": r"\g<1> \g<2>"},
     {"before": r"(^[0-9]+[.][0-9]+)\n([\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/]+$)", "after": r"\g<1> \g<2>"},
     {"before": r"(^[0-9]+[.][0-9]+[.][0-9]+)\n(.+$)", "after": r"\g<1> \g<2>"},
-    {"before": r"前[\n ]*言", "after": r"前言"},
+    {"before": r"(前[\n ]*言)", "after": r"前言"},
     {"before": r"(^\d+.*)\n(.+[.]{10,})", "after": r"\g<1> \g<2>"},
     {"before": r"(^\d+[ ]+.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
     {"before": r"(^[0-9]+[.][0-9]+[ ]+.+)\n([.]{10,})", "after": r"\g<1>\g<2>"},
@@ -132,12 +138,29 @@ match_fix_titles_商飞 = [
     {"before": r"(CCAR-[0-9]{2,}-[A-Z][0-9][ \n]*.{10,})", "after": lambda m: re.sub(r"\n", "", m.group(0))},
     {"before": r"(^C[A-Z]S[0-9]{3,})[ \n]*([A-Z])[ \n]*(.+)", "after": r"\g<1> \g<2> \g<3> <br />"},
     {
-        "before": r"(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,})|(\n[0-9]+ .+)|(\n[0-9]+[.][0-9]+)|(^附[ ]*录[ ]*[A-Z]+ .+$)|(^前[ ]*言$)|()))",
+        "before": r"(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,})|(\n[0-9]{,2} .+)|(\n[0-9]{,2}[.][0-9]+)|(^附[ ]*录[ ]*[A-Z]+ .+$)|(^前[ ]*言$)))",
         "after": lambda m: re.sub(r"\n", " ", m.group(0)) + " <br />",
     },
     {
         "before": r"(^\[\d+\][ ]*[\w\W\n]+?)(?=\n\[\d+\])",
         "after": lambda m: re.sub(r"\n", " ", m.group(0)) + " <br />",
+    },
+    {
+        "before": r"(^[A-Z]+)\n([a-zA-Z ]+)\n([\u4e00-\u9fa5]+)",
+        "after": r"\g<1> &emsp;&emsp; \g<2> &emsp;&emsp; \g<3> <br />\n",
+    },
+    {
+        "before": r"更改记录\n版本\n更改说明\n日期",
+        "after": r"更改记录 <br />\n 版本 &emsp;&emsp; 更改说明 &emsp;&emsp; 日期 <br />\n",
+    },
+    {
+        "before": r"([A-Z])\n(新发)\n([0-9]{5,})",
+        "after": r"\g<1> &emsp;&emsp; \g<2> &emsp;&emsp; \g<3> <br />\n",
+    },
+    {
+        # ([\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2,})|[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*[\u4e00-\u9fa5]{2,})|[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2,})[ \n]*[\u4e00-\u9fa5]{2}：)[_]{5,}
+        "before": r"(?P<title1>[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*(?P<number1>[0-9]{5,})[ \n]*(?P<name1>[\u4e00-\u9fa5]{2,})|(?P<number2>[0-9]{5,})[ \n]*(?P<title2>[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*(?P<name2>[\u4e00-\u9fa5]{2,})|(?P<number3>[0-9]{5,})[ \n]*(?P<name3>[\u4e00-\u9fa5]{2,})[ \n]*(?P<title3>[\u4e00-\u9fa5]{2}：)[_]{5,}",
+        "after": lambda m: f"{m.group('title1') if m.group('title1') else (m.group('title2') if m.group('title2') else m.group('title3'))} &emsp;&emsp; {m.group('number1') if m.group('number1') else (m.group('number2') if m.group('number2') else m.group('number3'))} &emsp;&emsp; {m.group('name1') if m.group('name1') else (m.group('name2') if m.group('name2') else m.group('name3'))} <br />",
     },
     {"before": r"(<br\s*/?>\s*){2,}", "after": r"<br />\n"},
 ]
@@ -145,7 +168,7 @@ match_fix_titles_商飞 = [
 regular_rules_for_商飞 = RegularRules(
     rule_name="商飞正则规则",
     match_titles=[
-        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{4,}$|^前[ ]*言$|^1[ ]*范[ ]*围$|^附[ ]*录[ ]*[A-Z]+ .+$|参考文献|^4 缩略语|^5 要求|^5 概述)",  # 1级标题
+        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{4,}$|^前[ ]*言$|^1[ ]*范[ ]*围$|^附[ ]*录[ ]*[A-Z]+ .+$|参考文献|^\d+ 缩略语|^5 要求|^5 概述)",  # 1级标题
         r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]+$)",  # 2级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
