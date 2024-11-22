@@ -1,3 +1,12 @@
+# -*- coding: utf-8 -*-
+# @Date     : 2024-11-22 16:46:21
+# @Author   : WANGKANG
+# @Blog     : https://wangkang1717.github.io
+# @Email    : 1686617586@qq.com
+# @Filepath : pdfutils\WkExtractText.py
+# @Brief    : 提取文本
+# Copyright 2024 WANGKANG, All Rights Reserved.
+
 from pdfutils.WkBaseClass import BaseClass
 from pdfutils.WkLog_new import log
 import pymupdf

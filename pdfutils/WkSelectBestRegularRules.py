@@ -1,3 +1,12 @@
+# -*- coding: utf-8 -*-
+# @Date     : 2024-11-22 16:49:02
+# @Author   : WANGKANG
+# @Blog     : https://wangkang1717.github.io
+# @Email    : 1686617586@qq.com
+# @Filepath : pdfutils\WkSelectBestRegularRules.py
+# @Brief    : 最优正则选择算法
+# Copyright 2024 WANGKANG, All Rights Reserved.
+
 import pymupdf
 from pdfutils.WkRegularRules import RegularRules
 from pdfutils.WkFormatText import FormatText
