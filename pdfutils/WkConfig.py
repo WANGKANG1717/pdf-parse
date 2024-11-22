@@ -147,7 +147,7 @@ match_fix_titles_商飞 = [
     {"before": r"(CCAR-[0-9]{2,}-[A-Z][0-9][ \n]*.{10,})", "after": lambda m: re.sub(r"\n", "", m.group(0))},
     {"before": r"(^C[A-Z]S[0-9]{3,})[ \n]*([A-Z])[ \n]*(.+)", "after": r"\g<1> \g<2> \g<3> <br />"},
     {
-        "before": r"(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO)[0-9]{1,})|(\n[0-9]{,2} .+)|(\n[0-9]{,2}[.][0-9]+)|(^附[ ]*录[ ]*[A-Z]+ .+$)|(^前[ ]*言$)))",
+        "before": r"(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO|AMS-S-|ASTM[ ]*[A-Z]|MIL-[A-Z]+-|CTOR|CMS-SL-|C[A-Z]S[-]*[A-Z]*[-]*)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO|AMS-S-|ASTM[ ]*[A-Z]|MIL-[A-Z]+-|CTOR|CMS-SL-|C[A-Z]S[-]*[A-Z]*[-]*)[0-9]{1,})|(\n[0-9]{1,2} .+)|(\n[0-9]{1,2}[.][0-9]+)|(^附[ ]*录[ ]*[A-Z]+ .+$)|(^前[ ]*言$)|(\d+[ ]*术语和定义)))",
         "after": lambda m: re.sub(r"\n", " ", m.group(0)) + " <br />",
     },
     {
@@ -187,7 +187,7 @@ match_fix_titles_商飞 = [
         "before": r"(CCAR25[.]\d{3})[ ]*\n([\u4e00-\u9fa5- 、]+)",
         "after": r"\g<1>&emsp;\g<2>&emsp;<br />\n",
     },
-    {"before": r"(表\d[ ]*.{2,})", "after": r"\g<1> <br />"},
+    {"before": r"(表\d[ ]*.{2,})", "after": r"\g<1> <br />\n"},
     {"before": r"(图\d[ ]*.{2,})", "after": r"\g<1> <br />"},
     {
         "before": r"名称\n零件功能\n选材及工艺",
@@ -208,7 +208,11 @@ match_fix_titles_商飞 = [
     },
     {
         "before": r"[a-z]+\)[\w\W]+?[ \n]*[；。]",
-        "after": r"",
+        "after": lambda m: re.sub(r"\n", " ", m.group(0)) ,
+    },
+    {
+        "before": r"(\d+[ ]*术语和定义)[ ]*(.+)",
+        "after": r"\n\g<1>\n\g<2>",
     },
     {"before": r"(<br\s*/?>\s*){2,}", "after": r"<br />\n"},
 ]
