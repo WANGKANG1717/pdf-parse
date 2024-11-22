@@ -208,11 +208,15 @@ match_fix_titles_商飞 = [
     },
     {
         "before": r"[a-z]+\)[\w\W]+?[ \n]*[；。]",
-        "after": lambda m: re.sub(r"\n", " ", m.group(0)) ,
+        "after": lambda m: re.sub(r"\n", " ", m.group(0)),
     },
     {
         "before": r"(\d+[ ]*术语和定义)[ ]*(.+)",
         "after": r"\n\g<1>\n\g<2>",
+    },
+    {
+        "before": r"(?<!\.)([^.\n]*)(3 要求)",
+        "after": r"\g<1>\n\g<2>\n",
     },
     {"before": r"(<br\s*/?>\s*){2,}", "after": r"<br />\n"},
 ]
