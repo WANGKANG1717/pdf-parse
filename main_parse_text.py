@@ -132,9 +132,9 @@ def run_in_file():
 if __name__ == "__main__":
     # run_in_file()
     # file_path = "./examples/江西省人民政府1.txt"
-    file_path = "./tmp/CDS2203_B_民用飞机液压电动泵安装设计准则_source_text.txt"
+    file_path = "./tmp/Print_of_CDS2718_A_中文_内部_source_text_after.txt"
     out_path = "./"
     text = open(file_path, "r", encoding="utf-8").read()
-    app = ParseText(file_name="output2", text=text, rule=regular_rules_for_商飞, out_path=out_path, debug=True)
+    app = ParseText(file_name="output2", text=text, rule=regular_rules_for_商飞, out_path=out_path, debug=False)
     app.run()
     app.save_content_tree(out_path)

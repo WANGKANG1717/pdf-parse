@@ -43,12 +43,11 @@ def run_in_folder(folder_path, debug=False):
 
 if __name__ == "__main__":
     start_time = time.time()
-    run_in_folder("./pdf/20240612_内部标准液压10份", debug=True)
+    # run_in_folder("./pdf/20240612_内部标准液压10份", debug=True)
     # run_in_one_file("./pdf/20240612_内部标准液压10份/CDS2289_A_民用飞机液压管路连接件选用及安装规范.pdf", debug=True)
     # run_in_one_file("pdf/20240612_内部标准液压10份/CDS2203_B_民用飞机液压电动泵安装设计准则.pdf", debug=True)
     # run_in_folder("./pdf/机体标准规范10份", debug=True)
     # run_in_one_file("./pdf/机体标准规范10份/CDS2178_B民用飞机电搭接规范.pdf", debug=True)
-    # run_in_one_file("pdf\机体标准规范10份\CDS0148_B_民用飞机密封材料选用要求.pdf")
     # run_in_one_file("./pdf/机体标准规范10份/CDS5070_B_民用飞机结构公差要求.pdf", debug=True)
     # run_in_one_file("./pdf/机体标准规范10份/CDS2178_B民用飞机电搭接规范.pdf", debug=True)
     # run_in_one_file("./pdf/机体标准规范10份/CDS0148_B_民用飞机密封材料选用要求.pdf", debug=True)
@@ -57,7 +56,12 @@ if __name__ == "__main__":
     # 第12册(飞行控制系统和液压系统设计)
     # run_in_folder("./pdf/商飞", debug=True)
     # run_in_one_file("./pdf/商飞/CDS5823_A_民用飞机短舱结构防火密封设计要求.pdf", debug=True)
+    # run_in_one_file("./pdf/商飞/后缘口盖结构设计规范.pdf", debug=True)
+    # run_in_one_file("./pdf/商飞/CDS5324_B_民用飞机短舱和吊挂结构防火设计规范.pdf", debug=True)
     # run_in_folder("./pdf/商飞新问题", debug=True)
+    # run_in_one_file(r"pdf/商飞/CDS0148_B_民用飞机密封材料选用要求.pdf", debug=True)
+    # run_in_folder("./pdf/西交6份", debug=True)
+    run_in_one_file("./pdf/西交6份/CDS5324_B_民用飞机短舱和吊挂结构防火设计规范.pdf", debug=True)
     end_time = time.time()
     print(
         f"Time used: {(end_time - start_time)}s",
@@ -65,3 +69,6 @@ if __name__ == "__main__":
 
     # print(content)
     # print(unit_texts)
+    # 后缘口盖结构设计规范
+    # CDS0148_B_民用飞机密封材料选用要求
+    # CDS5324_B_民用飞机短舱和吊挂结构防火设计规范
