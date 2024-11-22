@@ -112,6 +112,10 @@ match_redundancy_商飞 = [
 
 match_fix_titles_商飞 = [
     {
+        "before": r"(^[0-9]{5,6})\n([\u4e00-\u9fa5]{2,4})$|(^[\u4e00-\u9fa5]{2,4})\n([0-9]{5,6}$)",
+        "after": lambda m: (m.group(2) + " &emsp; " + m.group(1) + "<br />\n") if m.group(1) else (m.group(3) + " &emsp; " + m.group(4) + "<br /> \n"),
+    },
+    {
         "before": r"(^[\u4e00-\u9fa5]{2,})[ \n]*([0-9]{5,})$",
         "after": r"\g<1> \g<2> <br />",
     },
@@ -147,7 +151,7 @@ match_fix_titles_商飞 = [
     {"before": r"(CCAR-[0-9]{2,}-[A-Z][0-9][ \n]*.{10,})", "after": lambda m: re.sub(r"\n", "", m.group(0))},
     {"before": r"(^C[A-Z]S[0-9]{3,})[ \n]*([A-Z])[ \n]*(.+)", "after": r"\g<1> \g<2> \g<3> <br />"},
     {
-        "before": r"(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO|AMS-S-|ASTM[ ]*[A-Z]|MIL-[A-Z]+-|CTOR|CMS-SL-|C[A-Z]S[-]*[A-Z]*[-]*)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO|AMS-S-|ASTM[ ]*[A-Z]|MIL-[A-Z]+-|CTOR|CMS-SL-|C[A-Z]S[-]*[A-Z]*[-]*)[0-9]{1,})|(\n[0-9]{1,2} .+)|(\n[0-9]{1,2}[.][0-9]+)|(^附[ ]*录[ ]*[A-Z]+ .+$)|(^前[ ]*言$)|(\d+[ ]*术语和定义)))",
+        "before": r"(^(AIR|AC [0-9]{2,3}[.]|AC 20-|ISO|14 CFR Part |CCAR-[0-9]+-[A-Z]|ARP[ ]*|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO|AMS-S-|ASTM[ ]*[A-Z]|MIL-[A-Z]+-|CTOR|CMS-SL-|C[A-Z]S[-]*[A-Z]*[-]*)[0-9]{1,}[\w\W]+?)(?=(\n(^(AIR|AC [0-9]{2,3}[.]|AC 20-|ISO|14 CFR Part |CCAR-[0-9]+-[A-Z]|ARP[ ]*|ARP|AS|TSO-C|MIL-DTL-|MIL-J-|AMS|AMS-T-|MSG-|MIL-J-|MIL-[A-Z]+-|TSO[ ]C-|FAR[ ]Part[ ]|ISO|AMS-S-|ASTM[ ]*[A-Z]|MIL-[A-Z]+-|CTOR|CMS-SL-|C[A-Z]S[-]*[A-Z]*[-]*)[0-9]{1,})|(\n[0-9]{1,2} .+)|(\n[0-9]{1,2}[.][0-9]+)|(^附[ ]*录[ ]*[A-Z]+ .+$)|(^前[ ]*言$)|(\d+[ ]*术语和定义)))",
         "after": lambda m: re.sub(r"\n", " ", m.group(0)) + " <br />",
     },
     {
@@ -156,6 +160,10 @@ match_fix_titles_商飞 = [
     },
     {
         "before": r"(^[A-Z]+)\n([a-zA-Z ]+)\n([\u4e00-\u9fa5]+)",
+        "after": r"\g<1>&emsp;\g<2>&emsp;\g<3> <br />\n",
+    },
+    {
+        "before": r"(^[A-Z]+)[ \n]*([a-zA-Z ]+)[ \n]*([\u4e00-\u9fa5）（]+)",
         "after": r"\g<1>&emsp;\g<2>&emsp;\g<3> <br />\n",
     },
     {
@@ -174,11 +182,11 @@ match_fix_titles_商飞 = [
         "before": r"([A-Z]+)[ \n]*([0-9]{5,})[ \n]*新发",
         "after": r"\g<1>&emsp;\g<2>&emsp;新发 <br />\n",
     },
-    {
-        # ([\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2,})|[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*[\u4e00-\u9fa5]{2,})|[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2,})[ \n]*[\u4e00-\u9fa5]{2}：)[_]{5,}
-        "before": r"(?P<title1>[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*(?P<number1>[0-9]{5,})[ \n]*(?P<name1>[\u4e00-\u9fa5]{2,})|(?P<number2>[0-9]{5,})[ \n]*(?P<title2>[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*(?P<name2>[\u4e00-\u9fa5]{2,})|(?P<number3>[0-9]{5,})[ \n]*(?P<name3>[\u4e00-\u9fa5]{2,})[ \n]*(?P<title3>[\u4e00-\u9fa5]{2}：)[_]{5,}",
-        "after": lambda m: f"{m.group('title1') if m.group('title1') else (m.group('title2') if m.group('title2') else m.group('title3'))}&emsp;{m.group('number1') if m.group('number1') else (m.group('number2') if m.group('number2') else m.group('number3'))}&emsp;{m.group('name1') if m.group('name1') else (m.group('name2') if m.group('name2') else m.group('name3'))} <br />",
-    },
+    # {
+    #     # ([\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*([0-9]{5,})[ \n]*([\u4e00-\u9fa5]{2,})|([0-9]{5,})[ \n]*([\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*([\u4e00-\u9fa5]{2,})|([0-9]{5,})[ \n]*([\u4e00-\u9fa5]{2,})[ \n]*([\u4e00-\u9fa5]{2}：)[_]{5,}
+    #     "before": r"(?P<title1>[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*(?P<number1>[0-9]{5,})[ \n]*(?P<name1>[\u4e00-\u9fa5]{2,})|(?P<number2>[0-9]{5,})[ \n]*(?P<title2>[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*(?P<name2>[\u4e00-\u9fa5]{2,})|(?P<number3>[0-9]{5,})[ \n]*(?P<name3>[\u4e00-\u9fa5]{2,})[ \n]*(?P<title3>[\u4e00-\u9fa5]{2}：)[_]{5,}",
+    #     "after": lambda m: f"{m.group('title1') if m.group('title1') else (m.group('title2') if m.group('title2') else m.group('title3'))}&emsp;{m.group('number1') if m.group('number1') else (m.group('number2') if m.group('number2') else m.group('number3'))}&emsp;{m.group('name1') if m.group('name1') else (m.group('name2') if m.group('name2') else m.group('name3'))} <br />",
+    # },
     {
         "before": r"(CCAR[ \n]*条款)[ ]*\n([\u4e00-\u9fa5]+)",
         "after": r"\g<1>&emsp;\g<2>&emsp;<br />\n",
@@ -202,8 +210,13 @@ match_fix_titles_商飞 = [
         "after": r"\g<1>&emsp;\g<2>&emsp;\g<3><br />\n",
     },
     {
-        "before": r"：[ \n]*a\)",
-        "after": r"：<br />\na)",
+        "before": r"([：:])[ \n]*a\)",
+        "after": r"\g<1><br />\na)",
+        "desc": "列表换行",
+    },
+    {
+        "before": r"([：:])[ \n]*1\)",
+        "after": r"\g<1><br />\na)",
         "desc": "列表换行",
     },
     {
@@ -217,6 +230,30 @@ match_fix_titles_商飞 = [
     {
         "before": r"(?<!\.)([^.\n]*)(3 要求)",
         "after": r"\g<1>\n\g<2>\n",
+    },
+    {
+        "before": r"(3[ ]*术语和.+)",
+        "after": r"\n\g<1>\n",
+    },
+    {
+        "before": r"([_]{5,})",
+        "after": r"\g<1> <br />",
+    },
+    {
+        "before": r"(更改记录[\w\W]+?目[ \n]*?次)",
+        "after": r"",
+    },
+    {
+        "before": r"(文档状态: [ \n]*已发布)",
+        "after": r"\n<br />\g<1><br />\n",
+    },
+    {
+        "before": r"([\u4e00-\u9fa5]{2}：[_]{5,})",
+        "after": r"\g<1> <br />",
+    },
+    {
+        "before": r"(CCAR&emsp; &emsp;条款 <br />\n名称)",
+        "after": r"CCAR 条款 &emsp; \n名称",
     },
     {"before": r"(<br\s*/?>\s*){2,}", "after": r"<br />\n"},
 ]
