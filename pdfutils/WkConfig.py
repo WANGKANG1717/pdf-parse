@@ -64,6 +64,7 @@ match_redundancy_商飞 = [
     # r"(^\d+$)",
     r"(^目[ \n]*次$)",
     r"[0-9]{6} [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}",
+    r"[0-9]{6} [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{1,}",
     r"([0-9]{6} [0-9]{2}\n-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})",
     r"([0-9]{6} [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:\n-[0-9]{2})",
     r"(^[0-9]{6} [0-9]{4}-[0-9]{2}-[0-9]{2})",
@@ -106,10 +107,18 @@ match_redundancy_商飞 = [
     r"^CDS[0-9]+[ \n]*:[ \n]*[A-Z]+\n版本",
     r"^CDS[0-9]+[ \n]*:[ \n]*[A-Z]+\ni" r"^CDS[0-9]+[ \n]*:[ \n]*[A-Z]+",
     r"会签栏[ \n]*单位/部门[ \n]*签名[ \n]*单位/部门[ \n]*签名[ \n]*单位/部门[ \n]*签名",
-    r"^i$"
+    r"^i$",
 ]
 
 match_fix_titles_商飞 = [
+    {
+        "before": r"(^[\u4e00-\u9fa5]{2,})[ \n]*([0-9]{5,})$",
+        "after": r"\g<1> \g<2> <br />",
+    },
+    {
+        "before": r"^文档状态：[ \n]*已发布$",
+        "after": r"文档状态：已发布 <br />",
+    },
     {"before": r"(^[0-9]+)\n([\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/]+)", "after": r"\g<1> \g<2>"},
     {"before": r"(^[0-9]+[.][0-9]+)\n([\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/]+$)", "after": r"\g<1> \g<2>"},
     {"before": r"(^[0-9]+[.][0-9]+[.][0-9]+)\n(.+$)", "after": r"\g<1> \g<2>"},
@@ -147,20 +156,59 @@ match_fix_titles_商飞 = [
     },
     {
         "before": r"(^[A-Z]+)\n([a-zA-Z ]+)\n([\u4e00-\u9fa5]+)",
-        "after": r"\g<1> &emsp;&emsp; \g<2> &emsp;&emsp; \g<3> <br />\n",
+        "after": r"\g<1>&emsp;\g<2>&emsp;\g<3> <br />\n",
     },
     {
-        "before": r"更改记录\n版本\n更改说明\n日期",
-        "after": r"更改记录 <br />\n 版本 &emsp;&emsp; 更改说明 &emsp;&emsp; 日期 <br />\n",
+        "before": r"更改记录\n",
+        "after": r"更改记录 <br />\n",
+    },
+    {
+        "before": r"版本[ \n]*更改说明[ \n]*日期",
+        "after": r"版本&emsp;更改说明&emsp;日期 <br />\n",
     },
     {
         "before": r"([A-Z])\n(新发)\n([0-9]{5,})",
-        "after": r"\g<1> &emsp;&emsp; \g<2> &emsp;&emsp; \g<3> <br />\n",
+        "after": r"\g<1>&emsp;\g<2>&emsp;\g<3> <br />\n",
+    },
+    {
+        "before": r"([A-Z]+)[ \n]*([0-9]{5,})[ \n]*新发",
+        "after": r"\g<1>&emsp;\g<2>&emsp;新发 <br />\n",
     },
     {
         # ([\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2,})|[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*[\u4e00-\u9fa5]{2,})|[0-9]{5,})[ \n]*[\u4e00-\u9fa5]{2,})[ \n]*[\u4e00-\u9fa5]{2}：)[_]{5,}
         "before": r"(?P<title1>[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*(?P<number1>[0-9]{5,})[ \n]*(?P<name1>[\u4e00-\u9fa5]{2,})|(?P<number2>[0-9]{5,})[ \n]*(?P<title2>[\u4e00-\u9fa5]{2}：)[_]{5,}[ \n]*(?P<name2>[\u4e00-\u9fa5]{2,})|(?P<number3>[0-9]{5,})[ \n]*(?P<name3>[\u4e00-\u9fa5]{2,})[ \n]*(?P<title3>[\u4e00-\u9fa5]{2}：)[_]{5,}",
-        "after": lambda m: f"{m.group('title1') if m.group('title1') else (m.group('title2') if m.group('title2') else m.group('title3'))} &emsp;&emsp; {m.group('number1') if m.group('number1') else (m.group('number2') if m.group('number2') else m.group('number3'))} &emsp;&emsp; {m.group('name1') if m.group('name1') else (m.group('name2') if m.group('name2') else m.group('name3'))} <br />",
+        "after": lambda m: f"{m.group('title1') if m.group('title1') else (m.group('title2') if m.group('title2') else m.group('title3'))}&emsp;{m.group('number1') if m.group('number1') else (m.group('number2') if m.group('number2') else m.group('number3'))}&emsp;{m.group('name1') if m.group('name1') else (m.group('name2') if m.group('name2') else m.group('name3'))} <br />",
+    },
+    {
+        "before": r"(CCAR[ \n]*条款)[ ]*\n([\u4e00-\u9fa5]+)",
+        "after": r"\g<1>&emsp;\g<2>&emsp;<br />\n",
+    },
+    {
+        "before": r"(CCAR25[.]\d{3})[ ]*\n([\u4e00-\u9fa5- 、]+)",
+        "after": r"\g<1>&emsp;\g<2>&emsp;<br />\n",
+    },
+    {"before": r"(表\d[ ]*.{2,})", "after": r"\g<1> <br />"},
+    {"before": r"(图\d[ ]*.{2,})", "after": r"\g<1> <br />"},
+    {
+        "before": r"名称\n零件功能\n选材及工艺",
+        "after": r"名称&emsp;零件功能&emsp;选材及工艺",
+    },
+    {
+        "before": r"(前梁|后梁|辅助梁)\n(主承力件[\w\W]+?框|连接.+)\n(钛合金[\w\W]+?机加)",
+        "after": r"\g<1>&emsp;\g<2>&emsp;\g<3><br />\n",
+    },
+    {
+        "before": r"(.+角材)\n(连接.+)\n(钛合金[\w\W]+?钣弯)",
+        "after": r"\g<1>&emsp;\g<2>&emsp;\g<3><br />\n",
+    },
+    {
+        "before": r"：[ \n]*a\)",
+        "after": r"：<br />\na)",
+        "desc": "列表换行",
+    },
+    {
+        "before": r"[a-z]+\)[\w\W]+?[ \n]*[；。]",
+        "after": r"",
     },
     {"before": r"(<br\s*/?>\s*){2,}", "after": r"<br />\n"},
 ]
@@ -168,7 +216,7 @@ match_fix_titles_商飞 = [
 regular_rules_for_商飞 = RegularRules(
     rule_name="商飞正则规则",
     match_titles=[
-        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{4,}$|^前[ ]*言$|^1[ ]*范[ ]*围$|^附[ ]*录[ ]*[A-Z]+ .+$|参考文献|^\d+ 缩略语|^5 要求|^5 概述)",  # 1级标题
+        r"(^[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{4,}$|^前[ ]*言$|^1[ ]*范[ ]*围$|^附[ ]*录[ ]*[A-Z]+ .+$|参考文献|^\d+[ \n]*缩略语|^\d+[ \n]*要求|^\d+[ \n]*概述)",  # 1级标题
         r"(^[0-9]+[.][0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]+$)",  # 2级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 3级标题
         r"(^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+ .+$)",  # 4级标题
