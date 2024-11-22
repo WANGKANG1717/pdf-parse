@@ -28,7 +28,18 @@ def parse_json(total_course: dict):
 
     res = []
     for course_info in course_info_list:
-        res.extend(parse_json_(list(course_info.values())[0], list(course_info.keys())[0]))
+        course_name = list(course_info.keys())[0]
+        course_content = list(course_info.values())[0]
+        if type(course_content) == list:
+            res.extend(parse_json_(course_content, course_name))
+        else:
+            parse_res = {
+                "key": str(uuid.uuid4()),
+                "label": course_name,
+                "content": "",
+                "children": parse_json_(course_content, course_name),
+            }
+            res.append(parse_res)
 
     return res
 
