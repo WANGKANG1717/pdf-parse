@@ -37,27 +37,29 @@ def parse_json(total_course: dict):
         course_name = list(course_info.keys())[0]
         course_content = list(course_info.values())[0]
         if type(course_content) == list:
-            res.extend(parse_json_(course_content, course_name))
+            res.extend(parse_json_(course_content, course_name, 0))
         else:
             parse_res = {
                 "key": str(uuid.uuid4()),
                 "label": course_name,
                 "content": "",
-                "children": parse_json_(course_content, course_name),
+                "level": 0,
+                "children": parse_json_(course_content, course_name, 1),
             }
             res.append(parse_res)
 
     return res
 
 
-def parse_json_(course_info_list: list | dict | str, name):
+def parse_json_(course_info_list: list | dict | str, name, level):
     """递归子方法"""
     if type(course_info_list) == list:
         parse_res = {
             "key": str(uuid.uuid4()),
             "label": name,
             "content": course_info_list[0],
-            "children": parse_json_(course_info_list[1], name),
+            "level": level,
+            "children": parse_json_(course_info_list[1], name, level + 1),
         }
         return [parse_res]
     elif type(course_info_list) == dict:
@@ -68,18 +70,20 @@ def parse_json_(course_info_list: list | dict | str, name):
                     "key": str(uuid.uuid4()),
                     "label": key,
                     "content": value,
+                    "level": level,
                     "children": [],
                 }
                 res.append(parse_res)
             elif type(value) == list:
-                parse_res = parse_json_(value, key)
+                parse_res = parse_json_(value, key, level)
                 res.extend(parse_res)
             elif type(value) == dict:
                 parse_res = {
                     "key": str(uuid.uuid4()),
                     "label": key,
                     "content": "",
-                    "children": parse_json_(value, key),
+                    "level": level,
+                    "children": parse_json_(value, key, level + 1),
                 }
                 res.append(parse_res)
         return res
@@ -159,7 +163,7 @@ def insert_(item, parent_id, level, root_id=-1):
         root_id = item_id
     if "children" in item:
         if not item["children"]:
-            return 
+            return
         for child in item["children"]:
             insert_(child, item_id, level + 1, root_id)
 
