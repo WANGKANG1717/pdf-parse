@@ -27,13 +27,13 @@ class RegularRules:
     rule_name = "WkRegularRules"
     # 分级匹配标题信息
     match_titles: list[str] = []
-    # 冗余信息去除 包含页头、页尾等信息
-    match_redundancy: list[str] = []
+    # 去除冗余信息去除 包含页头、页尾等信息
+    # 用于修复格式错误的标题 比如 1\n第一章这种的
+    match_fix_rules = []
     # 匹配图片信息（图片名字）
     match_image_names: list[str] = []
     # 匹配表格信息（表格名字）
     match_table_names: list[str] = []
-    match_fix_titles: list[str] = []  # 用于修复格式错误的标题 比如 1\n第一章这种的
     image_name_pos = "auto"  # 图片名字位置，默认在图片下方 bottom/top/auto
     table_name_pos = "auto"  # 表格名字位置，默认在表格下方 bottom/top/auto
     start_page = 1  # 开始页码
@@ -44,10 +44,9 @@ class RegularRules:
         self,
         rule_name: str,
         match_titles: list[str],
-        match_redundancy: list[str],
+        match_fix_rules: list[str],
         match_image_names: list[str] = [],
         match_table_names: list[str] = [],
-        match_fix_titles: list[str] = [],
         image_name_pos="auto",
         table_name_pos="auto",
         start_page=0,
@@ -56,10 +55,9 @@ class RegularRules:
     ):
         self.rule_name = rule_name
         self.match_titles = match_titles
-        self.match_redundancy = match_redundancy
+        self.match_fix_rules = match_fix_rules
         self.match_image_names = match_image_names
         self.match_table_names = match_table_names
-        self.match_fix_titles = match_fix_titles
         self.image_name_pos = image_name_pos
         self.table_name_pos = table_name_pos
         self.start_page = start_page
@@ -84,17 +82,14 @@ class RegularRules:
     def get_match_titles(self):
         return self.match_titles
 
-    def get_match_redundancy(self):
-        return self.match_redundancy
+    def get_match_fix_rules(self):
+        return self.match_fix_rules
 
     def get_match_image_names(self):
         return self.match_image_names
 
     def get_match_table_names(self):
         return self.match_table_names
-
-    def get_match_fix_titles(self):
-        return self.match_fix_titles
 
     def get_start_page(self):
         return self.start_page
