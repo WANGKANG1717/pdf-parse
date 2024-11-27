@@ -11,7 +11,6 @@ import json
 import sys
 
 from pdfutils.WkLog_new import log
-from pdfutils.WkFormatText import FormatText
 from pdfutils.WkBaseClass import BaseClass
 
 log.time_format = "%Y-%m-%d %H:%M:%S"
@@ -19,7 +18,7 @@ log.time_format = "%Y-%m-%d %H:%M:%S"
 
 class ParseText(BaseClass):
     MAXIMUM_TITLE_INDEX = 30
-    MAXIMUM_TITLE_INDEX_GAP = 2
+    MAXIMUM_TITLE_INDEX_GAP = 3
     NUM_MAP = {
         "零": 0,
         "一": 1,
@@ -39,7 +38,6 @@ class ParseText(BaseClass):
         参数请查阅BaseClass
         """
         super().__init__(**kwargs)
-        self.fromat_text = FormatText(**kwargs)
         self.content_tree = None
         self.unit_texts = None
         self.need_format = need_format
@@ -73,17 +71,6 @@ class ParseText(BaseClass):
                 f.write(unit_text + "\n")
 
     def parseText(self) -> dict:
-        if self.need_format:
-            self.text = self.fromat_text.run()
-
-            if self.debug:
-                with open(
-                    os.path.join(self.out_path, self.file_name_without_suffix + "_formatted.txt"),
-                    "w",
-                    encoding="utf-8",
-                ) as f:
-                    f.write(self.text)
-
         content_tree = {self.file_name_without_suffix: self.parse_text_recursion(self.text, self.file_name_without_suffix, 1)}
         return content_tree
 
