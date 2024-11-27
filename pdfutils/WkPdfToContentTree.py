@@ -7,17 +7,16 @@
 # @Brief    : 综合之前的解析工作，直接将pdf解析成树形结构，并输出到文件中。
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
+import os
+from pdfutils.WkFormatText import FormatText
 from pdfutils.WkLog_new import log
 from pdfutils.WkParseText import ParseText
 from pdfutils.WkPdfToText import PdfToText
-from pdfutils.WkSelectBestRegularRules import SelectBestRegularRules
 from pdfutils.WkBaseClass import BaseClass
 import pymupdf
 
 
 class PdfToContentTree(BaseClass):
-    MinTextNumPerPage = 10
-
     def __init__(self, pdf_type="auto", **kwargs):
         """
         参数请查阅BaseClass
@@ -42,19 +41,8 @@ class PdfToContentTree(BaseClass):
             raise ValueError("rules cannot be empty")
 
     def run(self) -> dict:
-        self.best_rule, self.extract_info = SelectBestRegularRules(
-            need_rule=False, **self.kwargs
-        ).run()
-        if self.extract_info.get("pdf_type") == "normal":
-            app = PdfToText(
-                file_path=self.file_path,
-                out_path=self.out_path,
-                debug=self.debug,
-                rule=self.best_rule,
-            )
-            text_format = app.run()
-        else:
-            text_format = self.extract_info.get("text_format")
+        text = PdfToText(file_path=self.file_path, out_path=self.out_path, debug=self.debug, need_rule=False).run()
+        text_format = self.format_text(text)
         # 解析文本内容
         return self.parse_text(text_format)
 
@@ -75,11 +63,23 @@ class PdfToContentTree(BaseClass):
         text = self.pdf_to_text_ocr_app.run()
         return text
 
+    def format_text(self, text):
+        text_format = FormatText(
+            file_path=self.file_path,
+            out_path=self.out_path,
+            text=text,
+            rule=self.rule,
+            debug=self.debug,
+        ).run()
+
+        if self.debug:
+            with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_format.txt"), "w", encoding="utf-8") as f:
+                f.write(text_format)
+        return text_format
+
     def parse_text(self, text: str):
         if not self.parse_text_app:
-            self.parse_text_app = ParseText(
-                need_format=False, text=text, rule=self.best_rule, **self.kwargs
-            )
+            self.parse_text_app = ParseText(need_format=False, text=text, rule=self.best_rule, **self.kwargs)
         return self.parse_text_app.run()
 
     def get_unit_texts(self, output_dir=None):
