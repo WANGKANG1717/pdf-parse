@@ -10,6 +10,7 @@ import os
 import re
 from pdfutils.WkLog_new import log
 from pdfutils.WkBaseClass import BaseClass
+from pdfutils.WkConfig import FAKE_URL
 
 
 class FormatText(BaseClass):
@@ -30,25 +31,54 @@ class FormatText(BaseClass):
             except Exception as e:
                 log.error(f"读取文件失败: {e}")
                 raise Exception(f"读取文件失败: {e}")
+
         text = self.text
-        text = self.remove_redundancy(text)
-        text = self.remove_blank(text)
-        if self.debug:
-            self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_remove_redundancy.txt"))
+        text = self.format(text)
 
+        if self.debug:
+            self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_format.txt"))
+
+        text = self.setImageUrl(text)
+        text = self.remove_blank(text)
         text = self.fix_title(text)
-        text = self.remove_blank(text)
-        if self.debug:
-            self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_fix_title.txt"))
-
-        text = self.fix_html(text)
-        if self.debug:
-            self.save_text(text, os.path.join(self.out_path, self.file_name_without_suffix + "_fix_html.txt"))
-
-        # text = self.restore_paragraph(text)
         return text
 
-    def remove_blank(self, text):
+    def format(self, text: str):
+        """
+        格式化文本
+        """
+        REGULAR_RULES = self.rule.get_match_fix_rules()
+        for rule in REGULAR_RULES:
+            text = re.sub(rule["before"], rule["after"], text, flags=rule.get("flags") if rule.get("flags") else re.M)
+        return text
+
+    def setImageUrl(self, text: str):
+        match_image = re.compile(r"!\[\]\(images/(?P<image_name>.+?)\)", re.M)
+        for res in match_image.finditer(text):
+            all = res.group(0)
+            image_name = res.group("image_name")
+            image_url = self.generate_image_html(image_name)
+            text = text.replace(all, image_url)
+        return text
+
+    def save_text(self, text: str, path):
+        """
+        :param text: 文本内容
+        :param path: 保存路径
+        """
+        if not os.path.exists(os.path.dirname(path)):
+            os.makedirs(os.path.dirname(path))
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def generate_image_html(self, img_name):
+        img_url = f"{FAKE_URL}/{img_name}"
+        if self.rule.get_image_style():
+            return f'<div style="{self.rule.get_image_style()}"><img src="{img_url}"/></div>'
+        else:
+            return f'<div style="text-align: center"><img src="{img_url}"/></div>'
+
+    def remove_blank(self, text: str):
         """
         :param text: 文本内容
         :return: 清除空行、多余空格、乱码字符后的文本
@@ -60,46 +90,42 @@ class FormatText(BaseClass):
         text = re.sub(r"\s+$", "", text, flags=re.M)  # 去除结尾空行
         return text
 
-    def remove_redundancy(self, text):
-        """
-        param text: 文本内容
-        return: 清除冗余信息后的文本
-        """
-        # 去除冗余信息
-        MATCH_REDUNDANCY = self.rule.get_match_redundancy()
-        for match_redundancy in MATCH_REDUNDANCY:
-            log.debug(f"match_redundancy: {match_redundancy}")
-            text = re.sub(match_redundancy, "", text, flags=re.M)
-        return text
-
-    def fix_title(self, text):
-        """
-        修正多级标题 # todo
-        """
-        MATCH_FIX_TITLES = self.rule.get_match_fix_titles()
-        for rule in MATCH_FIX_TITLES:
-            text = re.sub(rule["before"], rule["after"], text, flags=re.M)
-        return text
-
-    def save_text(self, text, path):
-        """
-        :param text: 文本内容
-        :param path: 保存路径
-        """
-        if not os.path.exists(os.path.dirname(path)):
-            os.makedirs(os.path.dirname(path))
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
-
-    def fix_html(self, text):
-        """
-        将多行html转为一行
-        """
-        text = re.sub(
-            r"(<div[\w\W]*?>[\w\W]*?>[\w\W]*?>)",
-            lambda m: re.sub(r"\s", "", m.group(0)),
-            text,
-            re.DOTALL,
-        )
-        text = text.replace("<div", "<div ").replace("<img", "<img ")
+    def fix_title(self, text: str):
+        lines = text.split("\n")
+        match = re.compile(r"^([0-9.]+|前)(.+)[0-9.]+")
+        match_front = re.compile(r"^[0-9.]+")
+        match_back = re.compile(r"[0-9. ]+$")
+        flag = False
+        titles = []
+        titles_without_index = []
+        titles_without_index_dict = {}
+        for line in lines:
+            if flag:
+                res = match.search(line)
+                if res:
+                    title = match.sub(r"\g<1> \g<2>", res.group(0))
+                    title = re.sub("[ ]+", " ", title, flags=re.M)
+                    title = match_back.sub("", title)
+                    if title == "前 言":
+                        title = "前言"
+                    titles.append(title)
+                    tmp__ = title.split(" ")
+                    if len(tmp__) > 1:
+                        titles_without_index.append(tmp__[1].strip())
+                        titles_without_index_dict[tmp__[1]] = title
+                else:
+                    break
+            if line.startswith("目"):
+                flag = True
+        print(titles)
+        print(titles_without_index)
+        for title in titles:
+            text = text.replace(title + " <br />", " <br />\n" + title + "\n")
+        lines = text.split("\n")
+        text = ""
+        for line in lines:
+            if line.strip() in titles_without_index:
+                text += "\n" + titles_without_index_dict[line.strip()] + "\n"
+            else:
+                text += line + "\n"
         return text
