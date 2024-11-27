@@ -37,8 +37,8 @@ class PdfToContentTree(BaseClass):
         if self.file_path and not self.file_path.endswith(".pdf"):
             raise ValueError("file type is not pdf!")
 
-        if not self.rules:
-            raise ValueError("rules cannot be empty")
+        # if not self.rules:
+        #     raise ValueError("rules cannot be empty")
 
     def run(self) -> dict:
         text = PdfToText(file_path=self.file_path, out_path=self.out_path, debug=self.debug, need_rule=False).run()
@@ -79,7 +79,7 @@ class PdfToContentTree(BaseClass):
 
     def parse_text(self, text: str):
         if not self.parse_text_app:
-            self.parse_text_app = ParseText(need_format=False, text=text, rule=self.best_rule, **self.kwargs)
+            self.parse_text_app = ParseText(need_format=False, text=text, **self.kwargs)
         return self.parse_text_app.run()
 
     def get_unit_texts(self, output_dir=None):
