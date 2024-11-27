@@ -90,9 +90,10 @@ class PdfToText(BaseClass):
 
         # 为了方便获取图片，需要将各个子文件夹中的图片复制到图片文件夹中
         if platform.system() == "Windows":
-            os.system(f"xcopy /E /I {self.dir_path}\\images {self.out_path}\\images")
+            cmd = f'xcopy "{self.dir_path}\\{self.file_name_without_suffix}\\images" "{self.out_path}\\images"'.replace("/", "\\") + "/S /E /Y"
+            os.system(cmd)
         else:  # 假定在其他操作系统上（如Linux、macOS等）
-            os.system(f"cp -r {self.dir_path}/images {self.out_path}/images")
+            os.system(f"cp -r {self.dir_path}/{self.file_name_without_suffix}/images {self.out_path}/images")
 
         return text
 
