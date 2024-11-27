@@ -7,45 +7,62 @@
 # Copyright 2023 WANGKANG, All Rights Reserved.
 
 import os
-import traceback
-import pymupdf
-import random
-import re
-import uuid
-
-from pdfutils.WkLog_new import log
-from pdfutils.WkConfig import FAKE_URL
-from pdfutils.WkConfig import get_fake_page_number
 from pdfutils.WkBaseClass import BaseClass
+import copy
+import json
+import os
+from loguru import logger
+from magic_pdf.data.data_reader_writer import FileBasedDataWriter
+from magic_pdf.libs.draw_bbox import draw_layout_bbox, draw_span_bbox
+from magic_pdf.pipe.TXTPipe import TXTPipe
+import platform
+
 from pdfutils.WkFormatText import FormatText
 
 
+def json_md_dump(
+    pipe,
+    md_writer,
+    pdf_name,
+    content_list,
+    md_content,
+    orig_model_list,
+):
+    # 写入模型结果到 model.json
+    md_writer.write_string(f"{pdf_name}_model.json", json.dumps(orig_model_list, ensure_ascii=False, indent=4))
+
+    # 写入中间结果到 middle.json
+    md_writer.write_string(f"{pdf_name}_middle.json", json.dumps(pipe.pdf_mid_data, ensure_ascii=False, indent=4))
+
+    # text文本结果写入到 conent_list.json
+    md_writer.write_string(f"{pdf_name}_content_list.json", json.dumps(content_list, ensure_ascii=False, indent=4))
+
+    # 写入结果到 .md 文件中
+    md_writer.write_string(
+        f"{pdf_name}.md",
+        md_content,
+    )
+
+
+# 可视化
+def draw_visualization_bbox(pdf_info, pdf_bytes, local_md_dir, pdf_file_name):
+    # 画布局框，附带排序结果
+    draw_layout_bbox(pdf_info, pdf_bytes, local_md_dir, pdf_file_name)
+    # 画 span 框
+    draw_span_bbox(pdf_info, pdf_bytes, local_md_dir, pdf_file_name)
+
+
 class PdfToText(BaseClass):
-    # todo 由于page.toimage()导致的pdf尺寸不同，可能导致一些细微的差异，需要进一步讨论
-    INVALID_IMG_WIDTH_GAP = 50  # 有效图片的最小宽度差
-    INVALID_IMG_HEIGHT_GAP = 50  # 有效图片的最小宽度差
-    IMAGE_MERGE_WIATH_GAP = 50  # 合并两张图片的最小距离宽度差
-    IMAGE_MERGE_HEIGHT_GAP = 25  # 合并两张图片的最小距离高度差
-    IMAGE_CONTAIN_GAP = 25  # 判断图片是否包含子图片的误差
-
-    # 用以替换文件名中的非法符号
-    WINDOWS_RESERVED_SYMBOLS = {
-        "\\": "-",
-        "/": "-",
-        ":": "：",
-        "*": "~",
-        "?": "？",
-        "<": "[",
-        ">": "]",
-        "|": "!",
-    }
-
-    def __init__(self, **kwargs):
+    def __init__(self, parse_method="txt", **kwargs):
         """
         参数请查阅BaseClass
         """
         super().__init__(**kwargs)
         self.page_nums = 0  # 页数
+        self.parse_method = parse_method
+        
+        if self.parse_method != "txt":
+            raise RuntimeError("暂不支持的pdf类型")
 
         # 图片提取目录 这里讲提取的图片和提取的表格图片存放到一个文件夹下，不再分开存放，并且将两个提取算法合并
         if self.out_path:
@@ -65,96 +82,86 @@ class PdfToText(BaseClass):
         运行pdf转txt
         :return: txt内容
         """
-        text = ""
-        pdf = pymupdf.open(self.file_path)
-        self.page_nums = pdf.page_count
-        log.info(f"{self.file_name_without_suffix}：共{self.page_nums}页")
-        page_number = 0
-        for page in pdf:
-            page_number += 1
-            if page_number < self.rule.start_page:
-                continue
-            log.info(f"正在处理第{page_number}页")
-            # 文本提取
-            image_list = page.get_images(full=True)
-            for img in image_list:
-                if not img[7].startswith("Im"):
-                    continue
-                print(img)
-                # img_name = f"{self.file_name_without_suffix}_{page.number}_{img[7]}.jpg"
-                img_name = f"{str(uuid.uuid4()).replace('-', '')}.jpg"
-                try:
-                    img_rect_list = page.get_image_rects(img, transform=False)
-                    print(img_rect_list)
-                    # xref = img[0]
-                    # img_rect = page.get_image_bbox(xref)
-                    # img_rect = page.get_image_bbox(img[7])
-                    # 可以直接利用pymupdf直接保存图片
-                    for img_rect in img_rect_list:
-                        if img_rect.width < self.INVALID_IMG_WIDTH_GAP or img_rect.height < self.INVALID_IMG_HEIGHT_GAP:
-                            continue
-                        pix = page.get_pixmap(clip=img_rect)
-                        pix.save(f"{self.out_path}/images/{img_name}")
-                        new_img_rect = pymupdf.Rect(
-                            (
-                                img_rect.x0 - 5,
-                                img_rect.y0 - 5,
-                                img_rect.x1 + 5,
-                                img_rect.y1 + 5,
-                            )
-                        )
-                        page.add_redact_annot(new_img_rect)
-                        page.apply_redactions()
-                        img_info = self.generate_image_html(img_name)
+        self.pdf_parse_main(self.file_path, parse_method=self.parse_method)
+        md_file_path = os.path.join(self.dir_path, self.file_name_without_suffix, self.file_name_without_suffix + ".md")
 
-                        page.insert_textbox(img_rect, img_info, fontsize=8, color=(0, 0, 0))
-                except Exception as e:
-                    log.error(f"提取图片：{img_name} 失败：{e}")
-                    log.error(traceback.format_exc())
-                    continue
-            page_text = page.get_textpage().extractText(True)
-            text += page_text
+        with open(md_file_path, "r", encoding="utf-8") as f:
+            text = f.read()
 
-        # 总处理
-        all_text_format = FormatText(
-            file_path=self.file_path,
-            out_path=self.out_path,
-            text=text,
-            rule=self.rule,
-            debug=self.debug,
-        ).run()
-        self.text = all_text_format
-        if self.debug:
-            with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_source_text_after.txt"), "w", encoding="utf-8") as f:
-                f.write(text)
-            with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_format.txt"), "w", encoding="utf-8") as f:
-                f.write(all_text_format)
-            pdf.save(f"{self.out_path}/{self.file_name_without_suffix}_after.pdf")
-        pdf.close()
-        return self.text
-
-    def add_fake_page_number(self, text: str, page_number: int) -> str:
-        """
-        给标题添加页码标记
-        """
-        for pattern in self.rule.get_match_titles():
-            titles = re.findall(pattern, text, re.M)
-            # print(titles)
-            for title in titles:
-                text = text.replace(title, f"{title}\n{get_fake_page_number(page_number)}", 1)
+        # 为了方便获取图片，需要将各个子文件夹中的图片复制到图片文件夹中
+        if platform.system() == "Windows":
+            os.system(f"xcopy /E /I {self.dir_path}\\images {self.out_path}\\images")
+        else:  # 假定在其他操作系统上（如Linux、macOS等）
+            os.system(f"cp -r {self.dir_path}/images {self.out_path}/images")
 
         return text
 
-    def get_pdf_page_nums(self):
-        """
-        获取pdf页数
-        :return: 页数
-        """
-        return self.page_nums
+    def pdf_parse_main(
+        self,
+        pdf_path: str,
+        parse_method: str = "txt",
+        model_json_path: str = None,
+        is_json_md_dump: bool = True,
+        is_draw_visualization_bbox: bool = True,
+        output_dir: str = None,
+    ):
+        """执行从 pdf 转换到 json、md 的过程，输出 md 和 json 文件到 pdf 文件所在的目录.
 
-    def generate_image_html(self, img_name):
-        img_url = f"{FAKE_URL}/{img_name}"
-        if self.rule.get_image_style():
-            return f'<div style="{self.rule.get_image_style()}"><img src="{img_url}"/></div>'
-        else:
-            return f'<div style="text-align: center"><img src="{img_url}"/></div>'
+        :param pdf_path: .pdf 文件的路径，可以是相对路径，也可以是绝对路径
+        :param parse_method: 解析方法， 共 auto、ocr、txt 三种，默认 auto，如果效果不好，可以尝试 ocr
+        :param model_json_path: 已经存在的模型数据文件，如果为空则使用内置模型，pdf 和 model_json 务必对应
+        :param is_json_md_dump: 是否将解析后的数据写入到 .json 和 .md 文件中，默认 True，会将不同阶段的数据写入到不同的 .json 文件中（共3个.json文件），md内容会保存到 .md 文件中
+        :param is_draw_visualization_bbox: 是否绘制可视化边界框，默认 True，会生成布局框和 span 框的图像
+        :param output_dir: 输出结果的目录地址，会生成一个以 pdf 文件名命名的文件夹并保存所有结果
+        """
+        try:
+            pdf_name = os.path.basename(pdf_path).split(".")[0]
+            pdf_path_parent = os.path.dirname(pdf_path)
+
+            if output_dir:
+                output_path = os.path.join(output_dir, pdf_name)
+            else:
+                output_path = os.path.join(pdf_path_parent, pdf_name)
+
+            output_image_path = os.path.join(output_path, "images")
+
+            # 获取图片的父路径，为的是以相对路径保存到 .md 和 conent_list.json 文件中
+            image_path_parent = os.path.basename(output_image_path)
+
+            pdf_bytes = open(pdf_path, "rb").read()  # 读取 pdf 文件的二进制数据
+
+            orig_model_list = []
+
+            if model_json_path:
+                # 读取已经被模型解析后的pdf文件的 json 原始数据，list 类型
+                model_json = json.loads(open(model_json_path, "r", encoding="utf-8").read())
+                orig_model_list = copy.deepcopy(model_json)
+            else:
+                model_json = []
+
+            # 执行解析步骤
+            image_writer, md_writer = FileBasedDataWriter(output_image_path), FileBasedDataWriter(output_path)
+
+            # 选择解析方式
+            pipe = TXTPipe(pdf_bytes, model_json, image_writer)
+
+            # 如果没有传入模型数据，则使用内置模型解析
+            if len(model_json) == 0:
+                pipe.pipe_analyze()  # 解析
+                orig_model_list = copy.deepcopy(pipe.model_list)
+
+            # 执行解析
+            pipe.pipe_parse()
+
+            # 保存 text 和 md 格式的结果
+            content_list = pipe.pipe_mk_uni_format(image_path_parent, drop_mode="none")
+            md_content = pipe.pipe_mk_markdown(image_path_parent, drop_mode="none")
+
+            if is_json_md_dump:
+                json_md_dump(pipe, md_writer, pdf_name, content_list, md_content, orig_model_list)
+
+            if is_draw_visualization_bbox:
+                draw_visualization_bbox(pipe.pdf_mid_data["pdf_info"], pdf_bytes, output_path, pdf_name)
+
+        except Exception as e:
+            logger.exception(e)
