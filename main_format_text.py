@@ -10,16 +10,10 @@
 from pdfutils.WkFormatText import FormatText
 from pdfutils.WkConfig import *
 
-# from pdfutils.WkPdfToText import PdfToText
-# from pdfutils.WkPdfToTextByOcr import PdfToTextByOcr
-
 if __name__ == "__main__":
-    # text = PdfToText("./pdf/商飞/JY结构通用设计要求.pdf").run()
-    # text = PdfToTextByOcr("./pdf/扫描件/浙江省人民政府文件.pdf").run()
-    # with open("./output_raw.txt", "w", encoding="utf-8") as f:
-    #     f.write(text)
-    app = FormatText(file_path="./tmp/CDS5823_A_民用飞机短舱结构防火密封设计要求_source_text_after.txt", rule=regular_rules_for_商飞)
+    app = FormatText(file_path="./后缘口盖结构设计规范.md", rule=regular_rules_for_商飞)
     text = app.run()
-    with open("./output22.txt", "w", encoding="utf-8") as f:
+    with open("./后缘口盖结构设计规范.txt", "w", encoding="utf-8") as f:
         f.write(text)
-    
+    # with open("./后缘口盖结构设计规范.txt", "r", encoding="utf-8") as f:
+    #     text = f.read()

@@ -118,31 +118,13 @@ class ParseText(BaseClass):
                 pre_index = index
         return filtered_titles
 
-    def add_br_to_paragraphs(self, text):
-        """
-        用于纠正一些多余的换行
-        """
-        # 用于标记段落结束的标志
-        PARAGRAPH_END_FLAG = [".", "。", ")", "]", "）", "？", "?", "!", "！", "；", ":"]
-        text = re.sub("\n[\n ]*", "\n", text, flags=re.M)
-        lines = text.split("\n")
-
-        for i, line in enumerate(lines):
-            # 如果行尾是段落结束标志之一，则在行尾添加<br/>
-            for tag in PARAGRAPH_END_FLAG:
-                if line.endswith(tag):
-                    lines[i] = line + "<br/>"
-                    break
-        return "\n".join(lines)
-
     # 算法主函数
     def parse_text_recursion(self, text, cur_title, level):
         tmp_tree: list | dict = None
         sub_titles = self.get_match_titles_of_level_n(text, level)
 
         if not sub_titles:  # 说明没有找到标题，直接返回内容
-            # todo 递归叶节点
-            return self.add_br_to_paragraphs(text)
+            return text
 
         log.debug(f"level{level} - {cur_title}: {sub_titles}")
         title_content = self.split_text_by_title(text, sub_titles)
@@ -154,8 +136,7 @@ class ParseText(BaseClass):
                 tmp_tree__[title] = self.parse_text_recursion(title_content[title], title, level + 1)
             tmp_tree = [
                 # todo 递归叶节点
-                # 需要一个文本格式化模块
-                self.add_br_to_paragraphs(redundant_content),
+                redundant_content,
                 tmp_tree__,
             ]
         elif isinstance(title_content, dict):
@@ -168,7 +149,7 @@ class ParseText(BaseClass):
     def split_text_by_title(self, text, titles):
         """特殊情况: 上级标题和当前标题之间还有一段内容，需要特殊判断"""
         title_content = {}
-        redundant_content, text = text.split(titles[0], 1)
+        redundant_content, text = re.split(f"^{titles[0]}$", text, 1, re.M)
 
         # 也就是上级标题和当前标题之间没有多余的文字
         for idx in range(len(titles)):
@@ -176,7 +157,7 @@ class ParseText(BaseClass):
                 break
             current_title_name = titles[idx]
             next_title_name = titles[idx + 1]
-            content, text = text.split(next_title_name, 1)
+            content, text = re.split(f"^{next_title_name}$", text, 1, re.M)
             content = content.strip()
             text = text.strip()
             title_content[current_title_name] = content

@@ -74,17 +74,6 @@ def run_in_dir():
     if not os.path.exists(out_dir):
         os.makedirs(out_dir)
 
-    # file_name = "test1_pdfplumber_without_catalog.txt"
-    # file_name = "test1_pdfplumber.txt"
-    # file_name = "test2_pdfplumber_without_catalog.txt"
-    # file_name = "test2.txt"
-    # file_name = "test3_pdfplumber.txt"
-
-    # print(regular_rules_for_titles)
-
-    # file_name = "后缘口盖结构设计规范.txt"
-    # file_name = "结构机加件设计要求.txt"
-    # file_name = "通用要求.txt"
     file_name = "系统支架结构设计规范.txt"
 
     app = ParseText(
@@ -130,9 +119,7 @@ def run_in_file():
 
 
 if __name__ == "__main__":
-    # run_in_file()
-    # file_path = "./examples/江西省人民政府1.txt"
-    file_path = "./tmp/Print_of_CDS2718_A_中文_内部_source_text_after.txt"
+    file_path = "./后缘口盖结构设计规范.txt"
     out_path = "./"
     text = open(file_path, "r", encoding="utf-8").read()
     app = ParseText(file_name="output2", text=text, rule=regular_rules_for_商飞, out_path=out_path, debug=False)
