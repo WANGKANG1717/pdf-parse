@@ -24,7 +24,7 @@ def run_in_one_file(file_path, debug=False):
     file_name_without_ext = os.path.splitext(file_name)[0]
     app = PdfToContentTree(
         file_path=file_path,
-        rules=REGULAR_RULES,
+        rule=regular_rules_for_商飞,
         out_path=out_path,
         debug=debug,
     )
@@ -61,7 +61,8 @@ if __name__ == "__main__":
     # run_in_folder("./pdf/商飞新问题", debug=True)
     # run_in_one_file(r"pdf/商飞/CDS0148_B_民用飞机密封材料选用要求.pdf", debug=True)
     # run_in_folder("./pdf/西交6份", debug=True)
-    run_in_one_file("./pdf/西交6份/CDS5324_B_民用飞机短舱和吊挂结构防火设计规范.pdf", debug=True)
+    # run_in_one_file("./pdf/西交6份/CDS5324_B_民用飞机短舱和吊挂结构防火设计规范.pdf", debug=True)
+    run_in_one_file("./pdf/all/后缘口盖结构设计规范.pdf", debug=True)
     end_time = time.time()
     print(
         f"Time used: {(end_time - start_time)}s",
