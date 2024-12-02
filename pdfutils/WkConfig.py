@@ -255,6 +255,10 @@ match_fix_titles_商飞 = [
         "before": r"(CCAR&emsp; &emsp;条款 <br />\n名称)",
         "after": r"CCAR 条款 &emsp; \n名称",
     },
+    {
+        "before": r"([图|表]\d+[ ]*[\S]+)(.+)",
+        "after": r"\g<1> <br /> \g<2>",
+    },
     {"before": r"(<br\s*/?>\s*){2,}", "after": r"<br />\n"},
 ]
 
