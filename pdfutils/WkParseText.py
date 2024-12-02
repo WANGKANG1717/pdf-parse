@@ -149,7 +149,8 @@ class ParseText(BaseClass):
     def split_text_by_title(self, text, titles):
         """特殊情况: 上级标题和当前标题之间还有一段内容，需要特殊判断"""
         title_content = {}
-        redundant_content, text = re.split(f"^{titles[0]}$", text, 1, re.M)
+        redundant_content, text = re.split(f"^{re.escape(titles[0])}$", text, 1, re.M)
+        # redundant_content, text = text.split(titles[0], 1)
 
         # 也就是上级标题和当前标题之间没有多余的文字
         for idx in range(len(titles)):
@@ -157,7 +158,8 @@ class ParseText(BaseClass):
                 break
             current_title_name = titles[idx]
             next_title_name = titles[idx + 1]
-            content, text = re.split(f"^{next_title_name}$", text, 1, re.M)
+            content, text = re.split(f"^{re.escape(next_title_name)}$", text, 1, re.M)
+            # content, text = text.split(next_title_name, 1)
             content = content.strip()
             text = text.strip()
             title_content[current_title_name] = content
