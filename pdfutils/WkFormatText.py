@@ -92,7 +92,8 @@ class FormatText(BaseClass):
 
     def fix_title(self, text: str):
         lines = text.split("\n")
-        match = re.compile(r"^([0-9.]+|前)(.+)[0-9.]+")
+        # match = re.compile(r"^([0-9.]+|前)(.+)[0-9.]+")
+        match = re.compile(r"^([0-9.]+|前|参)(.*)")
         match_front = re.compile(r"^[0-9.]+")
         match_back = re.compile(r"[0-9. ]+$")
         flag = False
@@ -102,7 +103,10 @@ class FormatText(BaseClass):
         for line in lines:
             if flag:
                 res = match.search(line)
+                print(res, line)
                 if res:
+                    print(res.group(1), res.group(2))
+                    # title = line
                     title = match.sub(r"\g<1> \g<2>", res.group(0))
                     title = re.sub("[ ]+", " ", title, flags=re.M)
                     title = match_back.sub("", title)
@@ -120,7 +124,7 @@ class FormatText(BaseClass):
         print(titles)
         print(titles_without_index)
         for title in titles:
-            text = text.replace(title + " <br />", " <br />\n" + title + "\n")
+            text = text.replace(title, title + " <br />", 1)
         lines = text.split("\n")
         text = ""
         for line in lines:
