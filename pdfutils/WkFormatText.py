@@ -93,7 +93,7 @@ class FormatText(BaseClass):
     def fix_title(self, text: str):
         lines = text.split("\n")
         # match = re.compile(r"^([0-9.]+|前)(.+)[0-9.]+")
-        match = re.compile(r"^([0-9.]+|前|参)(.*)")
+        match = re.compile(r"^([0-9.]+|前|参|引|附)(.*)")
         match_front = re.compile(r"^[0-9.]+")
         match_back = re.compile(r"[0-9. ]+$")
         flag = False
@@ -116,7 +116,7 @@ class FormatText(BaseClass):
                     tmp__ = title.split(" ")
                     if len(tmp__) > 1:
                         titles_without_index.append(tmp__[1].strip())
-                        titles_without_index_dict[tmp__[1]] = title
+                        titles_without_index_dict[tmp__[1]] = res.group(1)
                 else:
                     break
             if line.startswith("目"):
@@ -129,7 +129,8 @@ class FormatText(BaseClass):
         text = ""
         for line in lines:
             if line.strip() in titles_without_index:
-                text += "\n" + titles_without_index_dict[line.strip()] + "\n"
+                print(line.strip(), titles_without_index_dict[line.strip()])
+                text += titles_without_index_dict[line.strip()] + ' ' + line.strip() + '\n'
             else:
                 text += line + "\n"
         return text
