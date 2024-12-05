@@ -61,6 +61,12 @@ regular_rules_for_商飞 = RegularRules(
     ],
     match_fix_rules=[
         {
+            "before": r"^#[ ]*(目[ ]*录|目[ ]*次)[ ]*$\n([\w\W]+?)(?=(^#[ ]*[0-9]+ [\u4e00-\u9fa5a-zA-Z0-9、‘’“”《》（）：；？！\\/ ]{2,}$|^#[ ]*前[ ]*言[ ]*$))",
+            "after": lambda m: m.group(0).strip().split("\n", 1)[0] + "\n" + "\n".join([i + "<br />" for i in m.group(0).strip().split("\n", 1)[1].strip().split("\n")]) + "\n",
+            "flags": re.M,
+            "desc": "目录信息匹配 + 每一行换行",
+        },
+        {
             "before": r"^# (.*)  $",
             "after": r"\g<1>",
             "flags": re.M,
