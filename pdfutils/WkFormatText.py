@@ -100,6 +100,7 @@ class FormatText(BaseClass):
         titles = []
         titles_without_index = []
         titles_without_index_dict = {}
+        content_flag = 0
         for line in lines:
             if flag:
                 res = match.search(line)
@@ -107,9 +108,14 @@ class FormatText(BaseClass):
                 if res:
                     print(res.group(1), res.group(2))
                     # title = line
+                    if line[0].isdigit():
+                        if int(line[0]) < content_flag:
+                            break
+                        else:
+                            content_flag = int(line[0])
                     title = match.sub(r"\g<1> \g<2>", res.group(0))
                     title = re.sub("[ ]+", " ", title, flags=re.M)
-                    title = match_back.sub("", title)
+                    # title = match_back.sub("", title)
                     if title == "前 言":
                         title = "前言"
                     titles.append(title)
@@ -119,7 +125,7 @@ class FormatText(BaseClass):
                         titles_without_index_dict[tmp__[1]] = res.group(1)
                 else:
                     break
-            if line.startswith("目"):
+            if line.startswith(("目","Contents")):
                 flag = True
         print(titles)
         print(titles_without_index)
