@@ -117,8 +117,8 @@ class FormatText(BaseClass):
                     break
             if line.startswith("目"):
                 flag = True
-        print(titles)
-        print(titles_without_index)
+        log.info(f"{titles}")
+        log.info(f"{titles_without_index}")
         for title in titles:
             text = text.replace(title + " <br />", " <br />\n" + title + "\n")
         lines = text.split("\n")
