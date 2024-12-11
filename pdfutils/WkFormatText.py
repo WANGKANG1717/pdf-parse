@@ -41,6 +41,7 @@ class FormatText(BaseClass):
         text = self.setImageUrl(text)
         text = self.remove_blank(text)
         text = self.fix_title(text)
+        text = self.remove_blank(text)
         return text
 
     def format(self, text: str):
@@ -92,14 +93,17 @@ class FormatText(BaseClass):
 
     def fix_title(self, text: str):
         lines = text.split("\n")
-        match = re.compile(r"^([0-9.]+|前)(.+)[0-9.]+")
-        match_front = re.compile(r"^[0-9.]+")
-        match_back = re.compile(r"[0-9. ]+$")
+        match_contents = re.compile(r"^目[ ]*录|^目[ ]*次|^Content|^content")
+        match = re.compile(r"^([0-9.]+|前)(.+)[0-9. ]+<br />")
+        # match_front = re.compile(r"^[0-9.]+")
+        match_back = re.compile(r"[0-9. ]+$|[0-9. ]+<br />$")
         flag = False
         titles = []
         titles_without_index = []
         titles_without_index_dict = {}
-        for line in lines:
+
+        contents_end_flag_line_num = -1  # 目录结束那一行
+        for idx, line in enumerate(lines):
             if flag:
                 res = match.search(line)
                 if res:
@@ -114,13 +118,18 @@ class FormatText(BaseClass):
                         titles_without_index.append(tmp__[1].strip())
                         titles_without_index_dict[tmp__[1]] = title
                 else:
+                    contents_end_flag_line_num = idx
                     break
-            if line.startswith("目"):
+            if re.search(match_contents, line):
                 flag = True
         log.info(f"{titles}")
         log.info(f"{titles_without_index}")
+
+        contents_text = "\n".join(lines[:contents_end_flag_line_num])  # 目录前面的内容
+        text = "\n".join(lines[contents_end_flag_line_num:])  # 目录后面的内容
+
         for title in titles:
-            text = text.replace(title + " <br />", " <br />\n" + title + "\n")
+            text = text.replace(title, "\n" + title + "\n")
         lines = text.split("\n")
         text = ""
         for line in lines:
@@ -128,4 +137,4 @@ class FormatText(BaseClass):
                 text += "\n" + titles_without_index_dict[line.strip()] + "\n"
             else:
                 text += line + "\n"
-        return text
+        return contents_text + "\n" + text
