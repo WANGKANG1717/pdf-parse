@@ -119,7 +119,7 @@ def run_in_file():
 
 
 if __name__ == "__main__":
-    file_path = "./后缘口盖结构设计规范.txt"
+    file_path = "./output.txt"
     out_path = "./"
     text = open(file_path, "r", encoding="utf-8").read()
     app = ParseText(file_name="output2", text=text, rule=regular_rules_for_商飞, out_path=out_path, debug=False)

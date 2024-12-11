@@ -57,7 +57,7 @@ def run_in_folder_No_PDF2TXT(folder_path, debug=False):
         text = open(file_path, "r", encoding="utf-8").read()
         format_app = FormatText(text=text, rule=regular_rules_for_商飞, debug=debug)
         format_text = format_app.run()
-        parse_text = ParseText(text=format_text, rule=regular_rules_for_商飞, debug=debug)
+        parse_text = ParseText(text=format_text, file_name=dir_name, rule=regular_rules_for_商飞, debug=debug)
         content_tree = parse_text.run()
         with open(f"./json_out/{dir_name}.json", "w", encoding="utf-8") as f:
             json.dump(content_tree, f, ensure_ascii=False, indent=4)
@@ -82,7 +82,7 @@ if __name__ == "__main__":
     # run_in_one_file("./pdf/商飞/CDS5324_B_民用飞机短舱和吊挂结构防火设计规范.pdf", debug=True)
     # run_in_folder("./pdf/商飞新问题", debug=True)
     # run_in_one_file(r"pdf/商飞/CDS0148_B_民用飞机密封材料选用要求.pdf", debug=True)
-    # run_in_folder("./pdf/西交6份", debug=True)
+    # run_in_folder(r"pdf\液压设计CDS\all_pdf", debug=True)
     # run_in_one_file("./pdf/西交6份/CDS5324_B_民用飞机短舱和吊挂结构防火设计规范.pdf", debug=True)
     # run_in_one_file("./pdf/all/后缘口盖结构设计规范.pdf", debug=True)
     run_in_folder_No_PDF2TXT("./tmp_out11", debug=True)

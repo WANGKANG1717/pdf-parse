@@ -11,9 +11,7 @@ from pdfutils.WkFormatText import FormatText
 from pdfutils.WkConfig import *
 
 if __name__ == "__main__":
-    app = FormatText(file_path="./后缘口盖结构设计规范.md", rule=regular_rules_for_商飞)
+    app = FormatText(file_path=r"tmp_out11\CDS2014_C_C919飞机液压系统安装设计规范\CDS2014_C_C919飞机液压系统安装设计规范.md", rule=regular_rules_for_商飞)
     text = app.run()
-    with open("./后缘口盖结构设计规范.txt", "w", encoding="utf-8") as f:
+    with open("./output.txt", "w", encoding="utf-8") as f:
         f.write(text)
-    # with open("./后缘口盖结构设计规范.txt", "r", encoding="utf-8") as f:
-    #     text = f.read()
