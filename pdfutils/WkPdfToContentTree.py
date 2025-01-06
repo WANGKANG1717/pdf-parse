@@ -13,11 +13,12 @@ from pdfutils.WkLog_new import log
 from pdfutils.WkParseText import ParseText
 from pdfutils.WkPdfToText import PdfToText
 from pdfutils.WkBaseClass import BaseClass
+from pdfutils.WkRefuse import isRefuseAnalysis
 import pymupdf
 
 
 class PdfToContentTree(BaseClass):
-    def __init__(self, pdf_type="auto", **kwargs):
+    def __init__(self, pdf_type="auto", enable_refuse=True, limit_deep= 2, limit_wide = 5, **kwargs):
         """
         参数请查阅BaseClass
         """
@@ -30,6 +31,9 @@ class PdfToContentTree(BaseClass):
         self.best_rule = None
         self.extract_info = None
         self.page_num = -1
+        self.enable_refuse = enable_refuse
+        self.refuse_limit_deep = limit_deep
+        self.refuse_limit_wide = limit_wide
 
         if not self.file_path:
             raise ValueError("file_path cannot be empty")
@@ -44,7 +48,11 @@ class PdfToContentTree(BaseClass):
         text = PdfToText(file_path=self.file_path, out_path=self.out_path, debug=self.debug, need_rule=False).run()
         text_format = self.format_text(text)
         # 解析文本内容
-        return self.parse_text(text_format)
+        json_text = self.parse_text(text_format)
+        pdf_valid = True
+        if self.enable_refuse:
+            pdf_valid = not isRefuseAnalysis(json_text, self.refuse_limit_deep, self.refuse_limit_wide)
+        return json_text, pdf_valid
 
     def get_content_tree(self):
         return self.parse_text_app.get_content_tree()
