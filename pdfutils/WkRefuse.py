@@ -13,7 +13,7 @@ from pdfutils.WkBaseClass import BaseClass
 def findDepthAndWidth(content, deep = 0, wide = 0):
     if isinstance(content, dict):
         content_key = list(content.keys())
-        print(content_key)
+        # print(content_key)
         if len(content_key) > wide:
             wide = len(content_key)
         
