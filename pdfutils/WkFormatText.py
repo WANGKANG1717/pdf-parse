@@ -50,7 +50,10 @@ class FormatText(BaseClass):
         """
         REGULAR_RULES = self.rule.get_match_fix_rules()
         for rule in REGULAR_RULES:
-            text = re.sub(rule["before"], rule["after"], text, flags=rule.get("flags") if rule.get("flags") else re.M)
+            try:
+                text = re.sub(rule["before"], rule["after"], text, flags=rule.get("flags") if rule.get("flags") else re.M)
+            except Exception as e:
+                log.error(f"format - {self.file_name_without_suffix}: {e}")
         return text
 
     def setImageUrl(self, text: str):
