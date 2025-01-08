@@ -41,25 +41,30 @@ def run_in_folder(folder_path, debug=False):
             run_in_one_file(file_path, debug)
 
 
-def run_in_folder_No_PDF2TXT(folder_path, debug=False):
+def run_in_folder_No_PDF2TXT(folder_path, out_folder="json_out", debug=False):
     from pdfutils.WkFormatText import FormatText
     from pdfutils.WkParseText import ParseText
     from pdfutils.WkConfig import regular_rules_for_商飞
 
     dir_list = os.listdir(folder_path)
     for dir_name in dir_list:
-        if not os.path.isdir(os.path.join(folder_path, dir_name)):
-            continue
-        file_path = os.path.join(folder_path, dir_name, dir_name + ".md")
-        if not os.path.exists(file_path):
-            continue
+        dir_name:str
+        if os.path.isfile(os.path.join(folder_path, dir_name)) and dir_name.endswith(".md"):
+            file_path = os.path.join(folder_path, dir_name)
+            dir_name=dir_name.removesuffix(".md")
+        else:
+            if not os.path.isdir(os.path.join(folder_path, dir_name)):
+                continue
+            file_path = os.path.join(folder_path, dir_name, dir_name + ".md")
+            if not os.path.exists(file_path):
+                continue
 
         text = open(file_path, "r", encoding="utf-8").read()
         format_app = FormatText(text=text, rule=regular_rules_for_商飞, debug=debug)
         format_text = format_app.run()
         parse_text = ParseText(text=format_text, file_name=dir_name, rule=regular_rules_for_商飞, debug=debug)
         content_tree = parse_text.run()
-        with open(f"./json_out/{dir_name}.json", "w", encoding="utf-8") as f:
+        with open(f"./{out_folder}/{dir_name}.json", "w", encoding="utf-8") as f:
             json.dump(content_tree, f, ensure_ascii=False, indent=4)
 
 
@@ -85,7 +90,7 @@ if __name__ == "__main__":
     # run_in_folder(r"pdf\液压设计CDS\all_pdf", debug=True)
     # run_in_one_file("./pdf/西交6份/CDS5324_B_民用飞机短舱和吊挂结构防火设计规范.pdf", debug=True)
     # run_in_one_file("./pdf/all/后缘口盖结构设计规范.pdf", debug=True)
-    run_in_folder_No_PDF2TXT("./tmp_out11", debug=True)
+    run_in_folder_No_PDF2TXT(r"pdf\液压设计CDS\all_pdf", out_folder="json_out_all_tmp", debug=True)
     end_time = time.time()
     print(
         f"Time used: {(end_time - start_time)}s",
