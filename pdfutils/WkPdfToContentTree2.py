@@ -55,8 +55,8 @@ class PdfToContentTree(BaseClass):
         # 解析文本内容
         json_text = Tree.run(text_format)
 
-        # 关系抽取，但是保存在/data/xietao/TX/xrm/test/output下面，genne.py代码可能要改
-        get_dependency(json_text)
+        # 关系抽取
+        get_dependency(json_text, self.out_path)
 
         pdf_valid = True
         if self.enable_refuse:

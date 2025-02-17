@@ -40,7 +40,7 @@ def remove_empty_elements(topics):
     """
     return [topic for topic in topics if topic.strip()]  # 去除空字符串和只包含空格的元素
 
-def get_dependency(content_tree: dict):
+def get_dependency(content_tree: dict, out_path):
     # 提取所有键作为主题
     topics = extract_keys(content_tree)
     
@@ -69,13 +69,18 @@ def get_dependency(content_tree: dict):
     #print(json.dumps(output_data, ensure_ascii=False, indent=4))
 
     #output_file_name = 'topics.json'
-    folder_path='/data/xietao/TX/xrm/test/output'
+    #folder_path='/data/xietao/TX/xrm/test/output'
     #output_file_path = os.path.join(folder_path, output_file_name)
-    output_file_path = os.path.join(folder_path, file_name)
-    with open(output_file_path, 'w', encoding='utf-8') as output_file:
+    #output_file_path = os.path.join(folder_path, file_name)
+    with open(f"{out_path}/relation.json", 'w', encoding='utf-8') as output_file:
          json.dump(output_data, output_file, ensure_ascii=False, indent=4)
 
 print(f"所有键已成功提取并保存")
+
+
+
+
+
 
 # 示例使用
 if __name__ == "__main__":
