@@ -14,7 +14,10 @@ import os
 from loguru import logger
 from magic_pdf.data.data_reader_writer import FileBasedDataWriter
 from magic_pdf.libs.draw_bbox import draw_layout_bbox, draw_span_bbox
+from magic_pdf.pipe.OCRPipe import OCRPipe
 from magic_pdf.pipe.TXTPipe import TXTPipe
+from magic_pdf.pipe.UNIPipe import UNIPipe
+
 import platform
 
 from pdfutils.WkFormatText import FormatText
@@ -144,7 +147,19 @@ class PdfToText(BaseClass):
             image_writer, md_writer = FileBasedDataWriter(output_image_path), FileBasedDataWriter(output_path)
 
             # 选择解析方式
-            pipe = TXTPipe(pdf_bytes, model_json, image_writer)
+            if parse_method == 'auto':
+                jso_useful_key = {'_pdf_type': '', 'model_list': model_json}
+                pipe = UNIPipe(pdf_bytes, jso_useful_key, image_writer)
+            elif parse_method == 'txt':
+                pipe = TXTPipe(pdf_bytes, model_json, image_writer)
+            elif parse_method == 'ocr':
+                pipe = OCRPipe(pdf_bytes, model_json, image_writer)
+            else:
+                logger.error('unknown parse method, only auto, ocr, txt allowed')
+                exit(1)
+
+            # 执行分类
+            pipe.pipe_classify()
 
             # 如果没有传入模型数据，则使用内置模型解析
             if len(model_json) == 0:
