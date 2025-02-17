@@ -8,13 +8,17 @@
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
 import os
+
+from flask import g
 from pdfutils.WkFormatText import FormatText
 from pdfutils.WkLog_new import log
 from pdfutils.WkParseText import ParseText
 from pdfutils.WkPdfToText import PdfToText
 from pdfutils.WkBaseClass import BaseClass
 from pdfutils.WkRefuse import isRefuseAnalysis
+
 import pdfutils.extract_topics_tree_json as Tree
+from pdfutils.genne import get_dependency
 import pymupdf
 
 
@@ -50,6 +54,10 @@ class PdfToContentTree(BaseClass):
         text_format = self.format_text(text)
         # 解析文本内容
         json_text = Tree.run(text_format)
+
+        # 关系抽取，但是保存在/data/xietao/TX/xrm/test/output下面，genne.py代码可能要改
+        get_dependency(json_text)
+
         pdf_valid = True
         if self.enable_refuse:
             pdf_valid = not isRefuseAnalysis(json_text, self.refuse_limit_deep, self.refuse_limit_wide)
