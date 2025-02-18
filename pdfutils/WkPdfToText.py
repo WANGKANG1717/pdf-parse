@@ -14,9 +14,9 @@ import os
 from loguru import logger
 from magic_pdf.data.data_reader_writer import FileBasedDataWriter
 from magic_pdf.libs.draw_bbox import draw_layout_bbox, draw_span_bbox
-from magic_pdf.pipe.OCRPipe import OCRPipe
-from magic_pdf.pipe.TXTPipe import TXTPipe
-from magic_pdf.pipe.UNIPipe import UNIPipe
+# from magic_pdf.pipe.OCRPipe import OCRPipe
+# from magic_pdf.pipe.TXTPipe import TXTPipe
+# from magic_pdf.pipe.UNIPipe import UNIPipe
 
 import platform
 
@@ -85,8 +85,11 @@ class PdfToText(BaseClass):
         运行pdf转txt
         :return: txt内容
         """
-        self.pdf_parse_main(self.file_path, parse_method=self.parse_method)
-        md_file_path = os.path.join(self.dir_path, self.file_name_without_suffix, self.file_name_without_suffix + ".md")
+        # self.pdf_parse_main(self.file_path, parse_method=self.parse_method)
+        # md_file_path = os.path.join(self.dir_path, self.file_name_without_suffix, self.file_name_without_suffix + ".md")
+        # mineru版本问题，临时解决，使用os.system进行解析
+        os.system(f"magic-pdf -p {self.file_path} -o {self.out_path}")
+        md_file_path = f"{self.out_path}/{self.file_name_without_suffix}/auto/{self.file_name_without_suffix}.md"
 
         with open(md_file_path, "r", encoding="utf-8") as f:
             text = f.read()
