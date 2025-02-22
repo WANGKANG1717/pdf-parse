@@ -7,6 +7,7 @@
 # @Brief    : 基类
 # Copyright 2024 WANGKANG, All Rights Reserved.
 from pdfutils.WkRegularRules import RegularRules
+from pdfutils.WkConfig import regular_rules_for_商飞
 from pdfutils.WkLog_new import log
 import os
 
@@ -22,7 +23,7 @@ class BaseClass:
         rule: RegularRules = None,
         file_name: str = None,  # 可以不指定文件名，默认使用文件路径的文件名
         out_path=None,  # 输出目录
-        need_rule=True,  # 是否需要正则规则
+        need_rule=False,  # 是否需要正则规则
         rules: list[RegularRules] = None,  # 正则规则组 最优正则匹配算法需要用
         debug=False,
         **kwargs,

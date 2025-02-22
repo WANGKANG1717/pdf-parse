@@ -8,7 +8,7 @@
 # Copyright 2024 WANGKANG, All Rights Reserved.
 
 import os
-
+import json
 from flask import g
 from pdfutils.WkFormatText import FormatText
 from pdfutils.WkLog_new import log
@@ -18,7 +18,7 @@ from pdfutils.WkBaseClass import BaseClass
 from pdfutils.WkRefuse import isRefuseAnalysis
 
 import pdfutils.extract_topics_tree_json as Tree
-from pdfutils.new import get_dependency
+# from pdfutils.new import get_dependency
 import pymupdf
 
 
@@ -52,11 +52,15 @@ class PdfToContentTree(BaseClass):
     def run(self) -> dict:
         text = PdfToText(file_path=self.file_path, out_path=self.out_path, debug=self.debug, need_rule=False).run()
         text_format = self.format_text(text)
+        with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_format.txt"), "r", encoding="utf-8",errors='ignore') as f:
+            lines = f.readlines()
         # 解析文本内容
-        json_text = Tree.run(text_format)
+        json_text = Tree.run(lines)
+        with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_format.json"), "w", encoding="utf-8") as f:
+                json.dump(json_text, f, ensure_ascii=False)
 
         # 关系抽取
-        get_dependency(json_text, f"{self.out_path}/{self.file_name_without_suffix}")
+        # get_dependency(json_text, f"{self.out_path}/{self.file_name_without_suffix}")
 
         pdf_valid = True
         if self.enable_refuse:
@@ -89,7 +93,7 @@ class PdfToContentTree(BaseClass):
             debug=self.debug,
         ).run()
 
-        if self.debug:
+        if True:
             with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_format.txt"), "w", encoding="utf-8") as f:
                 f.write(text_format)
         return text_format

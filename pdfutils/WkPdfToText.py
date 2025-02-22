@@ -10,17 +10,10 @@ import os
 from pdfutils.WkBaseClass import BaseClass
 import copy
 import json
-import os
-import torch
-print(torch.cuda.is_available())
-print(torch.cuda.device_count())
-print(torch.cuda.get_device_name(0))
+import subprocess
 from loguru import logger
-from magic_pdf.data.data_reader_writer import FileBasedDataWriter, FileBasedDataReader
-from magic_pdf.data.dataset import PymuDocDataset
-from magic_pdf.model.doc_analyze_by_custom_model import doc_analyze
-from magic_pdf.config.enums import SupportedPdfParseMethod
-
+import sys
+# from magic_pdf.data.data_reader_writer import FileBasedDataWriter
 # from magic_pdf.libs.draw_bbox import draw_layout_bbox, draw_span_bbox
 # from magic_pdf.pipe.OCRPipe import OCRPipe
 # from magic_pdf.pipe.TXTPipe import TXTPipe
@@ -32,18 +25,18 @@ from pdfutils.WkFormatText import FormatText
 
 
 def json_md_dump(
-    # pipe,
+    pipe,
     md_writer,
     pdf_name,
     content_list,
     md_content,
-    # orig_model_list,
+    orig_model_list,
 ):
     # 写入模型结果到 model.json
-    # md_writer.write_string(f"{pdf_name}_model.json", json.dumps(orig_model_list, ensure_ascii=False, indent=4))
+    md_writer.write_string(f"{pdf_name}_model.json", json.dumps(orig_model_list, ensure_ascii=False, indent=4))
 
     # 写入中间结果到 middle.json
-    # md_writer.write_string(f"{pdf_name}_middle.json", json.dumps(pipe.pdf_mid_data, ensure_ascii=False, indent=4))
+    md_writer.write_string(f"{pdf_name}_middle.json", json.dumps(pipe.pdf_mid_data, ensure_ascii=False, indent=4))
 
     # text文本结果写入到 conent_list.json
     md_writer.write_string(f"{pdf_name}_content_list.json", json.dumps(content_list, ensure_ascii=False, indent=4))
@@ -93,11 +86,16 @@ class PdfToText(BaseClass):
         运行pdf转txt
         :return: txt内容
         """
-        self.pdf_parse_main(self.file_path, parse_method=self.parse_method)
-        md_file_path = os.path.join(self.dir_path, self.file_name_without_suffix, self.file_name_without_suffix + ".md")
+        # self.pdf_parse_main(self.file_path, parse_method=self.parse_method)
+        # md_file_path = os.path.join(self.dir_path, self.file_name_without_suffix, self.file_name_without_suffix + ".md")
         # mineru版本问题，临时解决，使用os.system进行解析
-        # os.system(f"magic-pdf -p {self.file_path} -o {self.out_path}")
-        # md_file_path = f"{self.out_path}/{self.file_name_without_suffix}/auto/{self.file_name_without_suffix}.md"
+        os.system(f"bash -c 'source /data/zys/anaconda3/etc/profile.d/conda.sh && conda activate /data/zys/.conda/envs/kfs2 && CUDA_VISIBLE_DEVICES=7 magic-pdf --path {self.file_path} --output-dir {self.out_path}'")
+        # os.system(f"bash -c 'source /data/zys/anaconda3/etc/profile.d/conda.sh && conda activate /data/zys/.conda/envs/kfs2 && magic-pdf --version'")
+        # subprocess.run(f"conda activate /data/zys/.conda/envs/kfs2 && magic-pdf --version")
+        # os.system(f"")
+        # os.system(f"conda activate /data/zys/.conda/envs/kfs")
+        # print(f"file_path:{self.file_path}\tout_path:{self.out_path}")
+        md_file_path = f"{self.out_path}/{self.file_name_without_suffix}/auto/{self.file_name_without_suffix}.md"
 
         with open(md_file_path, "r", encoding="utf-8") as f:
             text = f.read()
@@ -143,42 +141,52 @@ class PdfToText(BaseClass):
             # 获取图片的父路径，为的是以相对路径保存到 .md 和 conent_list.json 文件中
             image_path_parent = os.path.basename(output_image_path)
 
-            # pdf_bytes = open(pdf_path, "rb").read()  # 读取 pdf 文件的二进制数据
+            pdf_bytes = open(pdf_path, "rb").read()  # 读取 pdf 文件的二进制数据
+
+            orig_model_list = []
+
+            if model_json_path:
+                # 读取已经被模型解析后的pdf文件的 json 原始数据，list 类型
+                model_json = json.loads(open(model_json_path, "r", encoding="utf-8").read())
+                orig_model_list = copy.deepcopy(model_json)
+            else:
+                model_json = []
 
             # 执行解析步骤
             image_writer, md_writer = FileBasedDataWriter(output_image_path), FileBasedDataWriter(output_path)
 
-            reader1 = FileBasedDataReader("")
-            pdf_bytes = reader1.read(pdf_path)
-            ds = PymuDocDataset(pdf_bytes)
-
             # 选择解析方式
-            if ds.classify() == SupportedPdfParseMethod.OCR:
-                infer_result = ds.apply(doc_analyze, ocr=True)
-                ## pipeline
-                pipe_result = infer_result.pipe_ocr_mode(image_writer)
-
+            if parse_method == 'auto':
+                jso_useful_key = {'_pdf_type': '', 'model_list': model_json}
+                pipe = UNIPipe(pdf_bytes, jso_useful_key, image_writer)
+            elif parse_method == 'txt':
+                pipe = TXTPipe(pdf_bytes, model_json, image_writer)
+            elif parse_method == 'ocr':
+                pipe = OCRPipe(pdf_bytes, model_json, image_writer)
             else:
-                infer_result = ds.apply(doc_analyze, ocr=False)
-                ## pipeline
-                pipe_result = infer_result.pipe_txt_mode(image_writer)
+                logger.error('unknown parse method, only auto, ocr, txt allowed')
+                exit(1)
 
-            model_inference_result = infer_result.get_infer_res()
+            # 执行分类
+            pipe.pipe_classify()
+
+            # 如果没有传入模型数据，则使用内置模型解析
+            if len(model_json) == 0:
+                pipe.pipe_analyze()  # 解析
+                orig_model_list = copy.deepcopy(pipe.model_list)
+
+            # 执行解析
+            pipe.pipe_parse()
 
             # 保存 text 和 md 格式的结果
-            # content_list = pipe.pipe_mk_uni_format(image_path_parent, drop_mode="none")
-            # md_content = pipe.pipe_mk_markdown(image_path_parent, drop_mode="none")
-            content_list = pipe_result.get_content_list(image_path_parent)
-            md_content = pipe_result.get_markdown(image_path_parent)
-
+            content_list = pipe.pipe_mk_uni_format(image_path_parent, drop_mode="none")
+            md_content = pipe.pipe_mk_markdown(image_path_parent, drop_mode="none")
 
             if is_json_md_dump:
-                json_md_dump(md_writer, pdf_name, content_list, md_content)
+                json_md_dump(pipe, md_writer, pdf_name, content_list, md_content, orig_model_list)
 
             if is_draw_visualization_bbox:
-                # draw_visualization_bbox(pipe.pdf_mid_data["pdf_info"], pdf_bytes, output_path, pdf_name)
-                pipe_result.draw_layout(os.path.join(output_path, f"{pdf_name}_layout.pdf"))
-                pipe_result.draw_span(os.path.join(output_path, f"{pdf_name}_spans.pdf"))
+                draw_visualization_bbox(pipe.pdf_mid_data["pdf_info"], pdf_bytes, output_path, pdf_name)
 
         except Exception as e:
             logger.exception(e)

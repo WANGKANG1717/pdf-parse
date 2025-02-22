@@ -6,45 +6,89 @@ import traceback
 import time
 import random
 
-def extract_titles_with_regex(lines, only_content = False):
+# def extract_titles_with_regex(lines, only_content = False):
+#     """
+#     使用正则表达式提取标题及其层次结构，并清理标题内容。
+#     """
+#     # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|章节)|\d(?:\.\d+){0,3}\s+(.+)$')
+#     # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|章节)|\d(?:\.\d+){0,3})\s+(.+)$')
+#     # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|小节|章节)|第\d(?:\.\d+){0,3}(?:节|小节)?|\d(?:\.\d+){0,3}(?:节|小节)?)\s+(.+)$')
+#     title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d\s]{1,6}(?:章|节|小节|章节)|第\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?|\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?)\s*(.+)')
+#     titles = []
+    
+#     for i, line in enumerate(lines):
+#         match = title_pattern.match(line.strip())
+#         if match:
+#             # 计算层级：数字标题的小数点数量 + 1
+#             level = len(match.group(1).split('.')) if '.' in match.group(1) else 1
+#             # 清理标题内容，去除无意义字符（如 <br /> 和末尾的 .）
+#             # title_content = re.sub(r'<br\s*/?>|\.$', '', match.group(2)).strip()
+#             title_content = re.sub(r'<br\s*/?>', '', match.group(2)).strip()  # 先去除 <br />
+#             title_content = re.sub(r'[.·]$', '', title_content).strip()  # 再去除末尾的 .和·
+
+#             """
+#             长标题截断：
+#             一般认为超过50个字的不是标题，但确实有例外，比如错误的解析：
+#             第3章关系数据库标准语言SQL.733.1SQL概述 .3.1.1SQL的产生与发展 <br />第3章关系数据库标准语言SQL.733.1SQL概述 .3.1.1SQL的产生与发展 <br />
+#             上面这段话是48个字，因此截断阈值暂时设置为50。
+#             """
+#             if len(title_content)>50:
+#                 continue
+
+#             full_title = f"{match.group(1)} {title_content}"
+
+#             """
+#             如果启用仅读目录功能，并且满足：
+#             (1)已经提取了至少30个标题，认定教科书目录不可能少于30行
+#             (2)出现重滚字符，如“第1章”
+#             (3)第二条中的情况不是“第10章”的子串
+#             则视为目录已经终止
+#             """
+#             if only_content and len(titles)>30:
+#                 again_title_pattern = re.compile(r'^(第\s*[一1]\s*(?:章|节|小节|章节)|1(\.1){1,2})\s{1,}(.+)')
+#                 again_match = again_title_pattern.match(full_title.strip())
+#                 if again_match:
+#                     break
+
+#             titles.append({
+#                 "line": i,  # 使用全局行号
+#                 "level": level,
+#                 "title": full_title,
+#                 "children": []
+#             })
+    
+#     return titles
+# import re
+
+def extract_titles_with_regex(lines, only_content=False):
     """
     使用正则表达式提取标题及其层次结构，并清理标题内容。
     """
-    # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|章节)|\d(?:\.\d+){0,3}\s+(.+)$')
-    # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|章节)|\d(?:\.\d+){0,3})\s+(.+)$')
-    # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|小节|章节)|第\d(?:\.\d+){0,3}(?:节|小节)?|\d(?:\.\d+){0,3}(?:节|小节)?)\s+(.+)$')
     title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d\s]{1,6}(?:章|节|小节|章节)|第\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?|\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?)\s*(.+)')
     titles = []
-    
+
     for i, line in enumerate(lines):
-        match = title_pattern.match(line.strip())
+        line = line.strip().replace('\ufeff', '')  # 去除 BOM 字符
+        # 打印每行的内容，查看是否有问题
+        # print(f"Line {i}: {repr(line)}")  # 打印调试信息
+
+        # 使用 re.search() 替代 re.match()
+        match = title_pattern.search(line)  # 改用 search 来允许在整行中查找
         if match:
             # 计算层级：数字标题的小数点数量 + 1
             level = len(match.group(1).split('.')) if '.' in match.group(1) else 1
             # 清理标题内容，去除无意义字符（如 <br /> 和末尾的 .）
-            # title_content = re.sub(r'<br\s*/?>|\.$', '', match.group(2)).strip()
-            title_content = re.sub(r'<br\s*/?>', '', match.group(2)).strip()  # 先去除 <br />
-            title_content = re.sub(r'[.·]$', '', title_content).strip()  # 再去除末尾的 .和·
+            title_content = re.sub(r'<br\s*/?>', '', match.group(2)).strip()  # 去除 <br />
+            title_content = re.sub(r'[.·]$', '', title_content).strip()  # 去除末尾的 . 和 ·
 
-            """
-            长标题截断：
-            一般认为超过50个字的不是标题，但确实有例外，比如错误的解析：
-            第3章关系数据库标准语言SQL.733.1SQL概述 .3.1.1SQL的产生与发展 <br />第3章关系数据库标准语言SQL.733.1SQL概述 .3.1.1SQL的产生与发展 <br />
-            上面这段话是48个字，因此截断阈值暂时设置为50。
-            """
-            if len(title_content)>50:
+            # 长标题截断：超过50个字的标题跳过
+            if len(title_content) > 50:
                 continue
 
             full_title = f"{match.group(1)} {title_content}"
 
-            """
-            如果启用仅读目录功能，并且满足：
-            (1)已经提取了至少30个标题，认定教科书目录不可能少于30行
-            (2)出现重滚字符，如“第1章”
-            (3)第二条中的情况不是“第10章”的子串
-            则视为目录已经终止
-            """
-            if only_content and len(titles)>30:
+            # 如果启用仅读目录功能，并且满足条件，则终止提取
+            if only_content and len(titles) > 30:
                 again_title_pattern = re.compile(r'^(第\s*[一1]\s*(?:章|节|小节|章节)|1(\.1){1,2})\s{1,}(.+)')
                 again_match = again_title_pattern.match(full_title.strip())
                 if again_match:
@@ -56,7 +100,11 @@ def extract_titles_with_regex(lines, only_content = False):
                 "title": full_title,
                 "children": []
             })
-    
+        else:
+            # 如果没有匹配到标题，可以选择记录警告或继续
+            # print(f"Line {i} did not match: {line}")  # 打印未匹配的行
+            pass
+
     return titles
 
 def build_hierarchy(titles,file_end_line,lines):
@@ -459,11 +507,16 @@ def format_json(json_data):
 
 def run(lines):
     file_end_line = len(lines)
+    print(f"file_end_line:{file_end_line}")
     
     # 提取目录中的标题结构
-    directory_titles = extract_titles_with_regex(lines[:400],only_content=True)  # 假设目录在前400行
+    directory_titles = extract_titles_with_regex(lines[:800],only_content=True)  # 假设目录在前800行
+    print(f"directory_titles:{len(directory_titles)}")
+    # print("directory_titles")
+    # print(directory_titles)
 
     remove_non_readable_char_at_title(directory_titles)
+    print(f"directory_titles:{len(directory_titles)}")
     
     # save_path = "计算机网络（第4版）_extract_cleaned.json" if USE_CLEAN_MODE else "计算机网络（第4版）_extract.json"
     # with open(save_path, "w", encoding="utf-8") as f:
@@ -471,6 +524,9 @@ def run(lines):
 
     # 分段处理并提取标题层次结构
     results = chunk_text_and_process(lines, chunk_size=100, directory_titles=directory_titles)
+    print(f"results:{len(results)}")
+    # print("results")
+    # print(results)
     
     # for a in directory_titles:
     #     print(a["title"])
@@ -480,8 +536,14 @@ def run(lines):
     # exit(0)
 
     kept_results = keep_title_only_match_content(results, directory_titles)
+    print(f"kept_results:{len(kept_results)}")
+    # print("kept_results")
+    # print(kept_results)
     # 构建层次结构
     hierarchy_tree = build_hierarchy(kept_results,file_end_line,lines)
+    print(f"hierarchy_tree:{len(hierarchy_tree)}")
+    # print("hierarchy_tree")
+    # print(hierarchy_tree)
     
     # # 删除重复的 level=1 标题及其之前的所有标题
     # hierarchy = remove_duplicate_level1_titles(hierarchy)
@@ -499,7 +561,11 @@ def run(lines):
     # print("更新后的树结构:", json.dumps(topic_tree, ensure_ascii=False, indent=4))
     
     nested_dict = convert_to_nested_dict(hierarchy_tree)
+    print(f"nested_dict:{len(nested_dict)}")
     nested_dict = format_json(nested_dict)
+    print(f"nested_dict:{len(nested_dict)}")
+    # print("nested_dict")
+    # print(nested_dict)
 
     return nested_dict
 
