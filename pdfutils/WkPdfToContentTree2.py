@@ -18,7 +18,7 @@ from pdfutils.WkBaseClass import BaseClass
 from pdfutils.WkRefuse import isRefuseAnalysis
 
 import pdfutils.extract_topics_tree_json as Tree
-from pdfutils.new import get_dependency
+# from pdfutils.new import get_dependency
 import pymupdf
 
 
@@ -56,7 +56,7 @@ class PdfToContentTree(BaseClass):
         json_text = Tree.run(text_format)
 
         # 关系抽取
-        get_dependency(json_text, f"{self.out_path}/{self.file_name_without_suffix}")
+        # get_dependency(json_text, f"{self.out_path}/{self.file_name_without_suffix}")
 
         pdf_valid = True
         if self.enable_refuse:
@@ -81,6 +81,9 @@ class PdfToContentTree(BaseClass):
         return text
 
     def format_text(self, text):
+        if self.debug:
+            with open(os.path.join(self.out_path, f"{self.file_name_without_suffix}_no_format.txt"), "w", encoding="utf-8") as f:
+                f.write(text)
         text_format = FormatText(
             file_path=self.file_path,
             out_path=self.out_path,
