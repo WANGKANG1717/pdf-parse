@@ -1,7 +1,7 @@
 import json
 import re
 # import GLM4_api
-from get_similarity import similarity_score
+from pdfutils.get_similarity import similarity_score
 import traceback
 import time
 import random
