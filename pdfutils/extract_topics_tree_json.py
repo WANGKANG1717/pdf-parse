@@ -6,75 +6,25 @@ import traceback
 import time
 import random
 
-# def extract_titles_with_regex(lines, only_content = False):
-#     """
-#     使用正则表达式提取标题及其层次结构，并清理标题内容。
-#     """
-#     # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|章节)|\d(?:\.\d+){0,3}\s+(.+)$')
-#     # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|章节)|\d(?:\.\d+){0,3})\s+(.+)$')
-#     # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d]+(?:章|节|小节|章节)|第\d(?:\.\d+){0,3}(?:节|小节)?|\d(?:\.\d+){0,3}(?:节|小节)?)\s+(.+)$')
-#     title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d\s]{1,6}(?:章|节|小节|章节)|第\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?|\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?)\s*(.+)')
-#     titles = []
-    
-#     for i, line in enumerate(lines):
-#         match = title_pattern.match(line.strip())
-#         if match:
-#             # 计算层级：数字标题的小数点数量 + 1
-#             level = len(match.group(1).split('.')) if '.' in match.group(1) else 1
-#             # 清理标题内容，去除无意义字符（如 <br /> 和末尾的 .）
-#             # title_content = re.sub(r'<br\s*/?>|\.$', '', match.group(2)).strip()
-#             title_content = re.sub(r'<br\s*/?>', '', match.group(2)).strip()  # 先去除 <br />
-#             title_content = re.sub(r'[.·]$', '', title_content).strip()  # 再去除末尾的 .和·
-
-#             """
-#             长标题截断：
-#             一般认为超过50个字的不是标题，但确实有例外，比如错误的解析：
-#             第3章关系数据库标准语言SQL.733.1SQL概述 .3.1.1SQL的产生与发展 <br />第3章关系数据库标准语言SQL.733.1SQL概述 .3.1.1SQL的产生与发展 <br />
-#             上面这段话是48个字，因此截断阈值暂时设置为50。
-#             """
-#             if len(title_content)>50:
-#                 continue
-
-#             full_title = f"{match.group(1)} {title_content}"
-
-#             """
-#             如果启用仅读目录功能，并且满足：
-#             (1)已经提取了至少30个标题，认定教科书目录不可能少于30行
-#             (2)出现重滚字符，如“第1章”
-#             (3)第二条中的情况不是“第10章”的子串
-#             则视为目录已经终止
-#             """
-#             if only_content and len(titles)>30:
-#                 again_title_pattern = re.compile(r'^(第\s*[一1]\s*(?:章|节|小节|章节)|1(\.1){1,2})\s{1,}(.+)')
-#                 again_match = again_title_pattern.match(full_title.strip())
-#                 if again_match:
-#                     break
-
-#             titles.append({
-#                 "line": i,  # 使用全局行号
-#                 "level": level,
-#                 "title": full_title,
-#                 "children": []
-#             })
-    
-#     return titles
-# import re
-
 def extract_titles_with_regex(lines, only_content=False):
     """
     使用正则表达式提取标题及其层次结构，并清理标题内容。
     """
-    title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d\s]{1,6}(?:章|节|小节|章节)|第\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?|\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?)\s*(.+)')
+    # title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d\s]{1,6}(?:章|节|小节|章节)|第\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)?|\d{1,2}\s?(?:\.\s?\d{1,2}){1,3}(?:节|小节)?|[一二三四五六七八九十]{1,2}、|（[一二三四五六七八九十]{1,2}）)\s*(.+)')
+    
+    title_pattern = re.compile(r'^(第[一二三四五六七八九十百千\d\s]{1,6}(?:章|节|小节|章节)|第\d{1,2}(?:\.\d{1,2}){0,3}(?:节|小节)|\d{1,2}\s?(?:\.\s?\d{1,2}){1,3}(?:节|小节)?|（[一二三四五六七八九十]{1,2}）)\s*(.+)')
     titles = []
 
     for i, line in enumerate(lines):
         line = line.strip().replace('\ufeff', '')  # 去除 BOM 字符
+        # line = line.replace('\ufeff', '')  # 去除 BOM 字符
         # 打印每行的内容，查看是否有问题
         # print(f"Line {i}: {repr(line)}")  # 打印调试信息
 
         # 使用 re.search() 替代 re.match()
         match = title_pattern.search(line)  # 改用 search 来允许在整行中查找
         if match:
+            # print(match.group(1))
             # 计算层级：数字标题的小数点数量 + 1
             level = len(match.group(1).split('.')) if '.' in match.group(1) else 1
             # 清理标题内容，去除无意义字符（如 <br /> 和末尾的 .）
@@ -98,13 +48,12 @@ def extract_titles_with_regex(lines, only_content=False):
                 "line": i,  # 使用全局行号
                 "level": level,
                 "title": full_title,
+                # "body_line":i,
                 "children": []
             })
-        else:
+        # else:
             # 如果没有匹配到标题，可以选择记录警告或继续
             # print(f"Line {i} did not match: {line}")  # 打印未匹配的行
-            pass
-
     return titles
 
 def build_hierarchy(titles,file_end_line,lines):
@@ -115,7 +64,10 @@ def build_hierarchy(titles,file_end_line,lines):
     root = []
     
     # 按照行号排序
-    titles.sort(key=lambda x: x["line"])
+    # titles.sort(key=lambda x: x["line"])
+    # print("titles--------------------------------------")
+    # print(titles)
+    # print("--------------------------------------")
     
     for i in range(len(titles)):
         if i + 1 < len(titles):
@@ -132,8 +84,7 @@ def build_hierarchy(titles,file_end_line,lines):
             end_line = titles[i]["end_line"]
             content = extract_content_between_lines(lines, start_line+1, end_line)
             titles[i]['content'] = content
-            
-
+    
     
     for title in titles:
         # 弹出栈中层级大于等于当前标题的项
@@ -158,7 +109,7 @@ def chunk_text_and_process(lines, chunk_size=100, directory_titles=None):
     """
     results = []
     processed_lines = set()  # 记录已经处理过的行号
-    
+    # 400
     for i in range(0, len(lines), chunk_size):
         chunk = lines[i:i + chunk_size]
         try:
@@ -196,13 +147,14 @@ def chunk_text_and_process(lines, chunk_size=100, directory_titles=None):
             print(f"处理分块 {i}-{i + chunk_size} 时发生错误：\n{traceback.format_exc()}")
             continue  # 跳过该分块，继续处理下一块
         
-    
     # 合并目录和正文的标题结构
     if directory_titles:
-        results = merge_titles(directory_titles, results)
-    
+        results = merge_titles(directory_titles, results)   
+
     # 按照行号排序
     results.sort(key=lambda x: x["line"])
+    # print("results:-----------------------------------------------------")
+    # print(results)
     return results
 
 # def create_llm_prompt(unmatched_lines):
@@ -275,20 +227,87 @@ def merge_titles(directory_titles, body_titles):
     """
     merged_titles = []
     directory_titles_dict = {title["line"]: title for title in directory_titles}
+    
     # for a in directory_titles:
     #     print(f'{a["line"]}\t{a["title"]}')
     # print("\n\n\n\nn\\n\n\n\n\n\nn\n\n")
     # for a in body_titles:
     #     print(f'{a["line"]}\t{a["title"]}')
     
+    # for title in body_titles:
+    #     if title["line"] in directory_titles_dict:
+    #         # 优先使用目录中的标题信息
+    #         merged_titles.append(directory_titles_dict[title["line"]])
+    #     else:
+    #         merged_titles.append(title)
+    # # print(merged_titles)
+    # return merged_titles
+    
+    # 记录已经添加的目录标题的line（避免重复添加）
+    appended_titles = set()
+
+    # 合并正文标题和目录标题
     for title in body_titles:
         if title["line"] in directory_titles_dict:
-            # 优先使用目录中的标题信息
+            # 如果正文标题与目录标题的line相同，优先使用正文标题
             merged_titles.append(directory_titles_dict[title["line"]])
+            appended_titles.add(title["line"])
         else:
             merged_titles.append(title)
-    
+
+    ################################################################################
+    # 添加所有level=1且未添加的目录标题
+    for title in directory_titles_dict.values():
+        if title["level"] == 1 and title["line"] not in appended_titles:
+        # if title["line"] not in appended_titles:
+            merged_titles.append(title)
+    # print(directory_titles_dict)
     return merged_titles
+
+    
+    # merged_titles = []
+    # # # 目录标题索引，使用标题的line作为字典的键
+    # # directory_titles_dict = {title["line"]: title for title in directory_titles}
+    # is_Merged = False
+    # for title in body_titles:
+    #     for directory_title in directory_titles:
+    #     # 如果题目名称相同 合并正文和题目
+    #         if title["title"] == directory_title["title"]:
+    #             # print("------------ = ---------------")
+    #             # print(title)
+    #             # print("---------------------------------")
+    #             # directory_title["line"] = title["line"]
+    #             title["level"] = directory_title["level"]
+    #             title["children"] = directory_title["children"]
+    #             merged_titles.append(title)
+    #             is_Merged = True
+    #             break
+            
+    #         if title["line"] == directory_title["line"]:
+    #             # 优先使用目录中的标题信息
+    #             merged_titles.append(directory_title)
+    #             # print("------------ line ---------------")
+    #             # print(title["title"])
+    #             # print("---------------------------------")
+    #             is_Merged = True
+    #             break
+        
+    #     if is_Merged == False:
+    #         merged_titles.append(title)
+    # # # 去重
+    # # for title in body_titles:          
+    # #     if title["line"] in directory_titles_dict:
+    # #         # 优先使用目录中的标题信息
+    # #         merged_titles.append(directory_titles_dict[title["line"]])
+    # #         print("------------ line ---------------")
+    # #         print(title["title"])
+    # #         print("---------------------------------")
+
+    # #     else:
+    # #         merged_titles.append(title)
+    # print(merged_titles)
+    # return merged_titles
+
 
 
 # def remove_duplicate_level1_titles(hierarchy):
@@ -326,13 +345,16 @@ def remove_non_readable_char_at_title(directory_titles):
     """
     for item in directory_titles:
         this_title = item['title']
-        while not re.match(r'^[\u4e00-\u9fff\w\s\.,;:\-!?()\[\]\{\}]+$', this_title):
+        # print(this_title)
+        # while not re.match(r'^[\u4e00-\u9fff\w\s\.,;:\-!?()\[\]\{\}]+$', this_title):
+        while not re.match(r'^[\u4e00-\u9fff\w\s\.,;:\-!?()\[\]\{\}、（）]+$', this_title):
             this_title = this_title[:-1]
 
         page_num_pattern = r'[.\s]*\d{1,4}$'
         this_title = re.sub(page_num_pattern, '', this_title).strip()
 
         item['title'] = this_title
+        # print(this_title)
 
 
 def keep_title_only_match_content(results,directory_titles):
@@ -345,6 +367,9 @@ def keep_title_only_match_content(results,directory_titles):
     """
     # for a in directory_titles:
     #     print(a["title"])
+    print(results)
+    print("--------------------------------")
+    print(directory_titles)
     kept_result = []
     for result in results:
         title_pattern = re.compile(r'^\d [.．]') # 全角点和半角点
@@ -356,10 +381,11 @@ def keep_title_only_match_content(results,directory_titles):
         should_keep = any(similarity_score(result["title"], d_title["title"]) >= 0.55 for d_title in directory_titles)
         if should_keep:
             kept_result.append(result)
-            # print(result["title"])
+            print(result["title"])
         else:
             # print(f'\t\t\t\t{result["title"]}')
             pass
+
     return kept_result
 
 # def traverse_tree(tree,lines):
@@ -402,7 +428,9 @@ def traverse_tree(tree, lines):
         # 获取行号范围并提取内容
         start_line = node['line']
         end_line = node['end_line']
-        content = extract_content_between_lines(lines, start_line, end_line)
+        if content != "":
+            content = extract_content_between_lines(lines, start_line, end_line)
+            print("traverse_tree! content != !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n")
         
         # print(f"提取的内容: {content}")
         
@@ -416,13 +444,13 @@ def traverse_tree(tree, lines):
             traverse_tree(node['children'], lines)
         
         # print(f"递归后节点内容: {node['content']}")
+        
 
 ##############################################
 def extract_content_between_lines(lines, start_line, end_line):
     # print(f"start_line:",{start_line})
     # print(f"end_line:",{end_line})
     return "\n".join(lines[start_line:end_line]).strip()
-
 #######################################################
 def create_topic_tree(hierarchy, lines):
     """
@@ -472,6 +500,42 @@ def create_topic_tree(hierarchy, lines):
 
     return topic_tree
 
+
+
+def remove_level1_sign(node_list):
+    # 正则表达式：匹配以 "第n章 " 开头的标题，其中 n 是阿拉伯数字
+    pattern = re.compile(r'^第\d+章\s+')
+    # print(len(node_list))
+
+    for node in node_list:
+        # 检查当前 node 的 level 是否为 1
+        if node['level'] == 1:
+            # print(node['title'])
+            # 使用正则表达式替换掉 "第n章 " 部分
+            node['title'] = pattern.sub('', node['title'])
+            # print(node['title'])
+            # print("-----------")
+    # print(len(node_list))
+    return node_list
+
+# # 从列表嵌套字典嵌套列表 转化为 字典嵌套字典嵌套字典
+# def convert_to_nested_dict(node_list):
+#     """
+#     将列表嵌套字典嵌套列表的结构转换为字典嵌套字典嵌套字典。
+#     """
+#     result = {}
+#     for node in node_list:
+#         # 将当前节点转换为字典
+#         key = node["title"]  # 使用标题作为键
+#         result[key] = {
+#             # "line": node["line"],
+#             # "level": node["level"],
+#             # "end_line": node.get("end_line"),
+#             "content": node.get("content", ""),
+#             "children": convert_to_nested_dict(node["children"])  # 递归处理子节点
+#         }
+#     return result
+
 # 从列表嵌套字典嵌套列表 转化为 字典嵌套字典嵌套字典
 def convert_to_nested_dict(node_list):
     """
@@ -479,15 +543,39 @@ def convert_to_nested_dict(node_list):
     """
     result = {}
     for node in node_list:
-        # 将当前节点转换为字典
-        key = node["title"]  # 使用标题作为键
-        result[key] = {
-            # "line": node["line"],
-            # "level": node["level"],
-            # "end_line": node.get("end_line"),
-            "content": node.get("content", ""),
-            "children": convert_to_nested_dict(node["children"])  # 递归处理子节点
-        }
+        # print(node)
+        # print(node['title'])
+        # print(len(node['content']))
+        # # print(node["children"])
+        # print(node["children"]== [])
+        # print("--------------------------------------------")
+        if (len(node['content']) < 200 or len(node['title']) > 20) and node["children"]== [] and node['level']!=1:
+            # print(node['title'])
+            # print(len(node['content']))
+            # print(node["children"])
+            # print(node["children"]== [])
+            # print("--------------------------------------------")
+            pass
+        ###### only for 数据库
+        elif(len(node['content']) < 10 and node['level']==1):
+            # print(node['title'])
+            # print(len(node['content']))
+            # print(node["children"])
+            # print("--------------------------------------------")
+            pass
+            
+        else :
+            # 将当前节点转换为字典
+            key = node["title"]  # 使用标题作为键
+            result[key] = {
+                # "line": node["line"],
+                # "level": node["level"],
+                # "end_line": node.get("end_line"),
+                "content": node.get("content", ""),
+                "children": convert_to_nested_dict(node["children"])  # 递归处理子节点
+            }
+
+        
     return result
 
 def format_json(json_data):
@@ -507,44 +595,43 @@ def format_json(json_data):
 
 def run(lines):
     file_end_line = len(lines)
-    print(f"file_end_line:{file_end_line}")
+    # print(file_end_line)
     
     # 提取目录中的标题结构
-    directory_titles = extract_titles_with_regex(lines[:800],only_content=True)  # 假设目录在前800行
-    print(f"directory_titles:{len(directory_titles)}")
-    # print("directory_titles")
+    directory_titles = extract_titles_with_regex(lines[:400],only_content=True)  # 假设目录在前400行
+    # print("directory_titles---------------------------------")
     # print(directory_titles)
-
+    # return directory_titles
     remove_non_readable_char_at_title(directory_titles)
-    print(f"directory_titles:{len(directory_titles)}")
-    
+    # return directory_titles
     # save_path = "计算机网络（第4版）_extract_cleaned.json" if USE_CLEAN_MODE else "计算机网络（第4版）_extract.json"
     # with open(save_path, "w", encoding="utf-8") as f:
     #     json.dump(directory_titles, f, ensure_ascii=False, indent=4)
 
     # 分段处理并提取标题层次结构
     results = chunk_text_and_process(lines, chunk_size=100, directory_titles=directory_titles)
-    print(f"results:{len(results)}")
-    # print("results")
+    # print("results:----------------------")
     # print(results)
-    
+    # return results
     # for a in directory_titles:
     #     print(a["title"])
 
     # with open(f"{PDF_NAME}_results.json", "w", encoding="utf-8") as f:
     #     json.dump(results, f, ensure_ascii=False, indent=4)
     # exit(0)
-
-    kept_results = keep_title_only_match_content(results, directory_titles)
-    print(f"kept_results:{len(kept_results)}")
+    #######################################！！！！！！！！！！！！！！！！
+    # kept_results = keep_title_only_match_content(results, directory_titles)
+    #####################################################
+    # return kept_results
     # print("kept_results")
     # print(kept_results)
+    ####################################################
     # 构建层次结构
-    hierarchy_tree = build_hierarchy(kept_results,file_end_line,lines)
-    print(f"hierarchy_tree:{len(hierarchy_tree)}")
+    # hierarchy_tree = build_hierarchy(kept_results,file_end_line,lines)
+    hierarchy_tree = build_hierarchy(results,file_end_line,lines)
+    # return hierarchy_tree
     # print("hierarchy_tree")
     # print(hierarchy_tree)
-    
     # # 删除重复的 level=1 标题及其之前的所有标题
     # hierarchy = remove_duplicate_level1_titles(hierarchy)
     
@@ -556,17 +643,20 @@ def run(lines):
     # topic_tree = create_topic_tree(hierarchy_tree, lines)
     
     # print("topic_tree:",{topic_tree}) 
-
+    # remove 第 X 章
+    hierarchy = remove_level1_sign(hierarchy_tree)
+    # return hierarchy
     # print(topic_tree)
     # print("更新后的树结构:", json.dumps(topic_tree, ensure_ascii=False, indent=4))
-    
-    nested_dict = convert_to_nested_dict(hierarchy_tree)
-    print(f"nested_dict:{len(nested_dict)}")
+    # nested_dict = convert_to_nested_dict(hierarchy_tree)
+    nested_dict = convert_to_nested_dict(hierarchy)
+    # return nested_dict
     nested_dict = format_json(nested_dict)
-    print(f"nested_dict:{len(nested_dict)}")
     # print("nested_dict")
     # print(nested_dict)
 
+    # return nested_dict
+    
     return nested_dict
 
 if __name__ == "__main__":
